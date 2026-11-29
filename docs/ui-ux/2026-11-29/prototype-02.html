@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype 02 — Pastel Cute Tic-Tac-Toe (4×4)</title>
+<style>
+  :root{
+    --cream:#fff8f4;
+    --card:#ffffff;
+    --ink:#3b2f4a;
+    --ink-soft:#7a6f8a;
+    --line:#f0e3ec;
+    --pink:#d13c62;
+    --pink-soft:#ffe1ea;
+    --teal:#177f74;
+    --teal-soft:#d8f5ef;
+    --lav:#8f7bf0;
+    --butter:#ffd97d;
+    --mint:#bff0e2;
+    --blush:#ffc9db;
+    --focus:#6b4ff0;
+    --shadow-soft:0 6px 18px rgba(107,79,240,.10);
+    --shadow-lift:0 12px 26px rgba(107,79,240,.18);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100vh;
+    background:var(--cream);
+    color:var(--ink);
+    font-family:ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-system,"Segoe UI",sans-serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    position:relative;
+    overflow-x:hidden;
+  }
+  body::before,
+  body::after{
+    content:"";
+    position:fixed;
+    border-radius:50%;
+    z-index:0;
+    pointer-events:none;
+    filter:blur(2px);
+  }
+  body::before{width:340px;height:340px;background:var(--blush);opacity:.55;top:-120px;left:-110px}
+  body::after{width:300px;height:300px;background:var(--mint);opacity:.6;bottom:-110px;right:-90px}
+
+  .shell{position:relative;z-index:1;width:100%;max-width:460px;padding:22px 16px 40px}
+
+  .brand{text-align:center;margin-bottom:16px}
+  .brand h1{
+    margin:0;
+    font-size:clamp(1.7rem,7vw,2.3rem);
+    font-weight:800;
+    letter-spacing:-.01em;
+    color:var(--ink);
+  }
+  .brand h1 .hx{color:var(--pink)}
+  .brand h1 .ho{color:var(--teal)}
+  .brand p{margin:6px 0 0;font-size:.85rem;color:var(--ink-soft);font-weight:600}
+
+  .card{
+    position:relative;
+    background:var(--card);
+    border:2px solid var(--line);
+    border-radius:28px;
+    box-shadow:var(--shadow-soft);
+    padding:18px 18px 22px;
+  }
+
+  .turn{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    background:var(--cream);
+    border:2px dashed var(--line);
+    border-radius:999px;
+    padding:8px 10px;
+    margin-bottom:16px;
+  }
+  .turn .who{
+    display:flex;align-items:center;gap:9px;
+    font-size:.95rem;font-weight:700;color:var(--ink);
+  }
+  .pips{display:flex;gap:6px}
+  .pip{
+    width:30px;height:30px;
+    border-radius:50%;
+    display:grid;place-items:center;
+    font-weight:800;font-size:.95rem;
+    background:#f4eef7;color:var(--ink-soft);
+    border:2px solid transparent;
+    opacity:.45;
+    transform:scale(.9);
+    transition:all .22s cubic-bezier(.2,.9,.3,1.4);
+  }
+  .pip.on{opacity:1;transform:scale(1.08);border-color:currentColor}
+  .pip.px.on{background:var(--pink-soft);color:var(--pink)}
+  .pip.po.on{background:var(--teal-soft);color:var(--teal)}
+  .turn .hint{font-size:.74rem;font-weight:700;color:var(--ink-soft);letter-spacing:.05em;text-transform:uppercase}
+
+  .board{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:9px;
+    padding:9px;
+    background:var(--cream);
+    border-radius:22px;
+  }
+  .cell{
+    aspect-ratio:1/1;
+    border:2px solid var(--line);
+    border-radius:18px;
+    background:var(--card);
+    font-family:inherit;
+    font-size:clamp(1.4rem,7vw,2rem);
+    font-weight:800;
+    line-height:1;
+    color:var(--ink);
+    cursor:pointer;
+    box-shadow:0 3px 0 var(--line);
+    transition:transform .16s cubic-bezier(.2,.9,.3,1.5), box-shadow .16s ease, background-color .16s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .cell:hover:not(:disabled){transform:translateY(-4px) scale(1.04);box-shadow:var(--shadow-lift)}
+  .cell:active:not(:disabled){transform:translateY(0) scale(.97)}
+  .cell:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+  .cell:disabled{cursor:default}
+  .cell.x{background:var(--pink-soft);border-color:#ffb9cd;color:var(--pink);box-shadow:0 3px 0 #ffb9cd}
+  .cell.o{background:var(--teal-soft);border-color:#9fe4d6;color:var(--teal);box-shadow:0 3px 0 #9fe4d6}
+  .cell.mark-pop{animation:pop .3s cubic-bezier(.2,.9,.3,1.6)}
+  @keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+  .cell.win{
+    animation:bounce .6s ease-in-out infinite;
+    border-color:var(--lav);
+    box-shadow:0 0 0 4px rgba(143,123,240,.28), 0 3px 0 var(--line);
+  }
+  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+  .actions{display:flex;justify-content:center;gap:10px;margin-top:16px}
+  .btn{
+    font-family:inherit;
+    font-size:.95rem;
+    font-weight:800;
+    letter-spacing:.02em;
+    padding:12px 26px;
+    border-radius:999px;
+    border:none;
+    cursor:pointer;
+    transition:transform .15s cubic-bezier(.2,.9,.3,1.5), box-shadow .15s ease, background-color .15s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn.primary{background:var(--lav);color:#fff;box-shadow:0 5px 0 #6a55cf}
+  .btn.primary:hover{background:#7d68f5;transform:translateY(-2px);box-shadow:0 7px 0 #6a55cf}
+  .btn.primary:active{transform:translateY(3px);box-shadow:0 2px 0 #6a55cf}
+  .btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+  .btn.ghost:hover{background:var(--cream);transform:translateY(-2px)}
+  .btn.ghost:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+  .btn:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+  .btn:disabled{opacity:.5;cursor:default;transform:none;box-shadow:none}
+
+  .legend{
+    display:flex;justify-content:center;gap:16px;
+    margin-top:14px;font-size:.78rem;font-weight:700;color:var(--ink-soft);
+  }
+  .legend .lx{color:var(--pink)}
+  .legend .lo{color:var(--teal)}
+
+  .overlay{
+    position:absolute;
+    inset:0;
+    display:flex;align-items:center;justify-content:center;
+    padding:16px;
+    background:rgba(59,47,74,.45);
+    border-radius:28px;
+    z-index:5;
+    animation:fade .2s ease;
+  }
+  .overlay[hidden]{display:none}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .dialog{
+    background:#fff;
+    border:3px solid var(--line);
+    border-radius:26px;
+    box-shadow:var(--shadow-lift);
+    padding:24px 20px;
+    width:100%;
+    max-width:310px;
+    text-align:center;
+    animation:floatin .3s cubic-bezier(.2,.9,.3,1.4);
+  }
+  @keyframes floatin{from{transform:translateY(16px) scale(.92);opacity:0}to{transform:none;opacity:1}}
+  .dialog .badge{
+    display:inline-block;
+    padding:5px 14px;
+    border-radius:999px;
+    background:var(--butter);
+    color:#6b4d00;
+    font-size:.72rem;
+    font-weight:800;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  .dialog h2{margin:0 0 6px;font-size:1.45rem;font-weight:800;color:var(--ink)}
+  .dialog h2 .m-x{color:var(--pink)}
+  .dialog h2 .m-o{color:var(--teal)}
+  .dialog p.sub{margin:0 0 18px;font-size:.9rem;color:var(--ink-soft);font-weight:600}
+  .dialog .btn{width:100%}
+
+  .status{
+    position:absolute;width:1px;height:1px;
+    overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;
+  }
+
+  @media (max-width:380px){
+    .shell{padding:16px 10px 30px}
+    .card{padding:14px 12px 18px;border-radius:22px}
+    .board{gap:6px;padding:6px}
+    .cell{border-radius:14px}
+    .turn{padding:6px 8px}
+    .pip{width:26px;height:26px;font-size:.85rem}
+    .btn{padding:11px 18px;font-size:.88rem}
+    .turn .hint{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;transition:none !important}
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <header class="brand">
+    <h1>Tic-Tac-<span class="hx">T</span><span class="ho">o</span>e</h1>
+    <p>Pastel prototype · 4×4 · four in a row</p>
+  </header>
+
+  <main class="card">
+    <div class="turn">
+      <span class="who">
+        <span class="pips" aria-hidden="true">
+          <span class="pip px on" id="pipX">X</span>
+          <span class="pip po" id="pipO">O</span>
+        </span>
+        <span id="turnText">Player X's turn</span>
+      </span>
+      <span class="hint">4 in a row</span>
+    </div>
+
+    <div class="board" role="grid" aria-label="Tic-Tac-Toe board, 4 by 4" id="board"></div>
+
+    <div class="actions">
+      <button class="btn primary" type="button" id="restartBtn">New game</button>
+    </div>
+
+    <div class="legend">
+      <span class="lx">✕ Player one</span>
+      <span class="lo">◯ Player two</span>
+    </div>
+
+    <div class="overlay" id="overlay" hidden>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="resultTitle" aria-describedby="resultSub">
+        <span class="badge" id="resultBadge">Game over</span>
+        <h2 id="resultTitle">Player X wins!</h2>
+        <p class="sub" id="resultSub">Four in a row — nicely done.</p>
+        <button class="btn primary" type="button" id="newGameBtn">Play again</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="status" role="status" aria-live="polite" id="liveStatus">Player X's turn.</div>
+
+<script>
+(function(){
+  "use strict";
+  var SIZE = 4, RUN = 4;
+  var boardEl = document.getElementById("board");
+  var turnText = document.getElementById("turnText");
+  var pipX = document.getElementById("pipX");
+  var pipO = document.getElementById("pipO");
+  var overlay = document.getElementById("overlay");
+  var resultBadge = document.getElementById("resultBadge");
+  var resultTitle = document.getElementById("resultTitle");
+  var resultSub = document.getElementById("resultSub");
+  var newGameBtn = document.getElementById("newGameBtn");
+  var restartBtn = document.getElementById("restartBtn");
+  var live = document.getElementById("liveStatus");
+
+  var cells = [];
+  var board = [];
+  var turn = "X";
+  var over = false;
+
+  function winLines(){
+    var out = [], dirs = [[0,1],[1,0],[1,1],[1,-1]];
+    for (var r = 0; r < SIZE; r++){
+      for (var c = 0; c < SIZE; c++){
+        for (var d = 0; d < dirs.length; d++){
+          var line = [], ok = true;
+          for (var k = 0; k < RUN; k++){
+            var rr = r + dirs[d][0]*k, cc = c + dirs[d][1]*k;
+            if (rr < 0 || cc < 0 || rr >= SIZE || cc >= SIZE){ ok = false; break; }
+            line.push(rr*SIZE + cc);
+          }
+          if (ok) out.push(line);
+        }
+      }
+    }
+    return out;
+  }
+  var LINES = winLines();
+
+  function findWin(){
+    for (var i = 0; i < LINES.length; i++){
+      var l = LINES[i], v = board[l[0]];
+      if (!v) continue;
+      var won = true;
+      for (var j = 1; j < l.length; j++){ if (board[l[j]] !== v){ won = false; break; } }
+      if (won) return { player: v, cells: l };
+    }
+    return null;
+  }
+
+  function announce(msg){ live.textContent = msg; }
+
+  function setTurnUI(){
+    turnText.textContent = "Player " + turn + "'s turn";
+    pipX.classList.toggle("on", turn === "X");
+    pipO.classList.toggle("on", turn === "O");
+  }
+
+  function endGame(result){
+    over = true;
+    cells.forEach(function(b){ b.disabled = true; });
+    if (result === "draw"){
+      resultBadge.textContent = "Draw";
+      resultTitle.textContent = "It's a draw!";
+      resultSub.textContent = "The board is full — once more?";
+      announce("The game is a draw.");
+    } else {
+      result.cells.forEach(function(idx){ cells[idx].classList.add("win"); });
+      resultBadge.textContent = "Winner";
+      resultTitle.innerHTML = '<span class="' + (result.player === "X" ? "m-x" : "m-o") + '">Player ' + result.player + '</span> wins!';
+      resultSub.textContent = "Four in a row — nicely done.";
+      announce("Player " + result.player + " wins.");
+    }
+    overlay.hidden = false;
+    newGameBtn.focus();
+  }
+
+  function handle(idx){
+    if (over || board[idx]) return;
+    board[idx] = turn;
+    var btn = cells[idx];
+    btn.textContent = (turn === "X") ? "✕" : "◯";
+    btn.classList.add(turn === "X" ? "x" : "o", "mark-pop");
+    btn.setAttribute("aria-label", "Row " + Math.floor(idx/SIZE + 1) + ", column " + (idx%SIZE + 1) + ", " + turn);
+    setTimeout(function(){ btn.classList.remove("mark-pop"); }, 320);
+
+    var win = findWin();
+    if (win){ endGame(win); return; }
+    if (board.indexOf("") === -1){ endGame("draw"); return; }
+
+    turn = (turn === "X") ? "O" : "X";
+    setTurnUI();
+    announce("Player " + turn + "'s turn.");
+  }
+
+  function build(){
+    boardEl.innerHTML = "";
+    cells = [];
+    for (var i = 0; i < SIZE*SIZE; i++){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "cell";
+      b.setAttribute("aria-label", "Row " + (Math.floor(i/SIZE) + 1) + ", column " + (i%SIZE + 1) + ", empty");
+      (function(index){
+        b.addEventListener("click", function(){ handle(index); });
+      })(i);
+      boardEl.appendChild(b);
+      cells.push(b);
+    }
+  }
+
+  function reset(){
+    board = new Array(SIZE*SIZE).fill("");
+    turn = "X";
+    over = false;
+    overlay.hidden = true;
+    build();
+    setTurnUI();
+    announce("New game. Player X's turn.");
+    cells[0].focus();
+  }
+
+  restartBtn.addEventListener("click", reset);
+  newGameBtn.addEventListener("click", reset);
+  overlay.addEventListener("click", function(ev){ if (ev.target === overlay) reset(); });
+  document.addEventListener("keydown", function(ev){ if (ev.key === "Escape" && !overlay.hidden) reset(); });
+
+  reset();
+})();
+</script>
+</body>
+</html>
