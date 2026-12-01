@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tic-Tac-Toe — Dark Neon Prototype 01</title>
+<style>
+  :root {
+    --bg: #06060f;
+    --bg-2: #0c0c1d;
+    --surface: rgba(14, 16, 34, 0.85);
+    --line: #1e2240;
+    --neon-cyan: #00f5ff;
+    --neon-magenta: #ff3df2;
+    --neon-yellow: #ffe066;
+    --text: #e8ecff;
+    --muted: #9aa3d0;
+    --glow-x: 0 0 8px rgba(0, 245, 255, .8), 0 0 24px rgba(0, 245, 255, .45);
+    --glow-o: 0 0 8px rgba(255, 61, 242, .8), 0 0 24px rgba(255, 61, 242, .45);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    font-family: "Consolas", "SF Mono", ui-monospace, Menlo, monospace;
+    color: var(--text);
+    background:
+      radial-gradient(ellipse at 15% 20%, rgba(0, 245, 255, .12), transparent 45%),
+      radial-gradient(ellipse at 85% 80%, rgba(255, 61, 242, .12), transparent 45%),
+      linear-gradient(160deg, var(--bg), var(--bg-2));
+    background-attachment: fixed;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 24px 16px;
+    min-height: 100%;
+  }
+
+  .shell {
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  header { text-align: center; }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.5rem, 7vw, 2.1rem);
+    font-weight: 700;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--neon-cyan);
+    text-shadow: var(--glow-x);
+  }
+
+  .subtitle {
+    margin: 8px 0 0;
+    font-size: .74rem;
+    letter-spacing: .32em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .4), 0 18px 40px rgba(0, 0, 0, .55);
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, .35);
+    font-size: .86rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    min-height: 46px;
+  }
+
+  .status .label { color: var(--muted); font-size: .68rem; letter-spacing: .28em; }
+
+  .turn {
+    font-weight: 700;
+    color: var(--neon-cyan);
+    text-shadow: var(--glow-x);
+    white-space: nowrap;
+  }
+  .turn.is-o { color: var(--neon-magenta); text-shadow: var(--glow-o); }
+
+  .board {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .cell {
+    appearance: none;
+    aspect-ratio: 1 / 1;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, .38);
+    color: var(--text);
+    font-family: inherit;
+    font-size: clamp(1.8rem, 11vw, 3rem);
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s ease, transform .12s ease, border-color .15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .cell:hover:not(:disabled) {
+    background: rgba(0, 245, 255, .10);
+    border-color: rgba(0, 245, 255, .55);
+    transform: translateY(-2px);
+  }
+
+  .cell:focus-visible {
+    outline: 3px solid var(--neon-yellow);
+    outline-offset: 3px;
+  }
+
+  .cell:active:not(:disabled) { transform: translateY(0) scale(.97); }
+
+  .cell:disabled { cursor: default; opacity: 1; }
+
+  .cell.x { color: var(--neon-cyan); text-shadow: var(--glow-x); border-color: rgba(0, 245, 255, .4); background: rgba(0, 245, 255, .07); }
+  .cell.o { color: var(--neon-magenta); text-shadow: var(--glow-o); border-color: rgba(255, 61, 242, .4); background: rgba(255, 61, 242, .07); }
+
+  .cell.win {
+    border-color: var(--neon-yellow);
+    background: rgba(255, 224, 102, .14);
+    box-shadow: 0 0 14px rgba(255, 224, 102, .55), inset 0 0 12px rgba(255, 224, 102, .25);
+    animation: pulse 1s ease-in-out infinite alternate;
+  }
+
+  @keyframes pulse {
+    from { filter: brightness(1); }
+    to { filter: brightness(1.5); }
+  }
+
+  .actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  button.btn {
+    appearance: none;
+    font-family: inherit;
+    font-size: .82rem;
+    font-weight: 700;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    padding: 12px 22px;
+    border-radius: 8px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--neon-cyan);
+    border: 1px solid var(--neon-cyan);
+    box-shadow: 0 0 10px rgba(0, 245, 255, .35), inset 0 0 10px rgba(0, 245, 255, .12);
+    transition: background .15s ease, transform .12s ease, opacity .15s ease;
+  }
+
+  button.btn:hover { background: rgba(0, 245, 255, .16); transform: translateY(-2px); }
+  button.btn:focus-visible { outline: 3px solid var(--neon-yellow); outline-offset: 3px; }
+  button.btn:active { transform: translateY(0) scale(.97); }
+  button.btn:disabled { opacity: .45; cursor: default; transform: none; }
+
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    font-size: .74rem;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .legend b { font-weight: 700; }
+  .legend .lx { color: var(--neon-cyan); text-shadow: var(--glow-x); }
+  .legend .lo { color: var(--neon-magenta); text-shadow: var(--glow-o); }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(4, 4, 12, .88);
+    border-radius: 10px;
+    text-align: center;
+    padding: 16px;
+    z-index: 5;
+  }
+
+  .overlay[hidden] { display: none; }
+
+  .overlay .result {
+    font-size: clamp(1.3rem, 7vw, 1.9rem);
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    margin: 0;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 12px rgba(255, 224, 102, .7);
+  }
+
+  .overlay .sub {
+    margin: 0;
+    font-size: .74rem;
+    letter-spacing: .24em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .overlay.win-x .result { color: var(--neon-cyan); text-shadow: var(--glow-x); }
+  .overlay.win-o .result { color: var(--neon-magenta); text-shadow: var(--glow-o); }
+
+  footer {
+    text-align: center;
+    font-size: .66rem;
+    letter-spacing: .26em;
+    text-transform: uppercase;
+    color: #565e8f;
+  }
+
+  @media (max-width: 380px) {
+    .panel { padding: 12px; gap: 12px; }
+    .board { gap: 7px; }
+    .status { padding: 8px 10px; }
+    button.btn { padding: 10px 16px; letter-spacing: .14em; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <h1>Tic-Tac-Toe</h1>
+    <p class="subtitle">Dark Neon · Prototype 01</p>
+  </header>
+
+  <main class="panel">
+    <div class="status" role="status" aria-live="polite" id="status">
+      <span class="label">Current turn</span>
+      <span class="turn" id="turnText">Player X</span>
+    </div>
+
+    <div class="board" id="board" role="grid" aria-label="Tic-Tac-Toe board, 3 by 3">
+      <!-- cells injected by JS -->
+      <div class="overlay" id="overlay" hidden>
+        <p class="result" id="resultText"></p>
+        <p class="sub" id="resultSub"></p>
+        <button class="btn" id="overlayRestart" type="button">New Game</button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="restartBtn" type="button">Restart</button>
+    </div>
+
+    <div class="legend" aria-hidden="true">
+      <span class="lx"><b>X</b> — Cyan</span>
+      <span class="lo"><b>O</b> — Magenta</span>
+    </div>
+  </main>
+
+  <footer>3 × 3 · Three in a row</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SIZE = 3;
+  var WIN_LEN = 3;
+  var players = { X: "Player X", O: "Player O" };
+
+  var boardEl = document.getElementById("board");
+  var overlay = document.getElementById("overlay");
+  var resultText = document.getElementById("resultText");
+  var resultSub = document.getElementById("resultSub");
+  var turnText = document.getElementById("turnText");
+  var restartBtn = document.getElementById("restartBtn");
+  var overlayRestart = document.getElementById("overlayRestart");
+
+  var cells = [];
+  var state = [];
+  var current = "X";
+  var finished = false;
+
+  function makeCells() {
+    for (var i = 0; i < SIZE * SIZE; i++) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "cell";
+      b.setAttribute("role", "gridcell");
+      b.setAttribute("aria-label", cellLabel(Math.floor(i / SIZE) + 1, (i % SIZE) + 1, ""));
+      b.addEventListener("click", onCellClick);
+      boardEl.insertBefore(b, overlay);
+      cells.push(b);
+      state.push("");
+    }
+  }
+
+  function cellLabel(row, col, mark) {
+    return "Row " + row + ", column " + col + ", " + (mark ? mark : "empty");
+  }
+
+  function onCellClick(e) {
+    var idx = cells.indexOf(e.currentTarget);
+    if (finished || state[idx]) return;
+    place(idx, current);
+    if (checkEnd()) return;
+    current = current === "X" ? "O" : "X";
+    renderTurn();
+  }
+
+  function place(idx, mark) {
+    state[idx] = mark;
+    var c = cells[idx];
+    c.textContent = mark;
+    c.classList.add(mark === "X" ? "x" : "o");
+    c.disabled = true;
+    c.setAttribute("aria-label", cellLabel(Math.floor(idx / SIZE) + 1, (idx % SIZE) + 1, mark));
+  }
+
+  function lines() {
+    var out = [];
+    var r, c, i, line;
+    for (r = 0; r < SIZE; r++) {
+      line = [];
+      for (c = 0; c < SIZE; c++) line.push(r * SIZE + c);
+      out.push(line);
+    }
+    for (c = 0; c < SIZE; c++) {
+      line = [];
+      for (r = 0; r < SIZE; r++) line.push(r * SIZE + c);
+      out.push(line);
+    }
+    line = [];
+    for (i = 0; i < SIZE; i++) line.push(i * SIZE + i);
+    out.push(line);
+    line = [];
+    for (i = 0; i < SIZE; i++) line.push(i * SIZE + (SIZE - 1 - i));
+    out.push(line);
+    return out;
+  }
+
+  function checkEnd() {
+    var all = lines();
+    for (var i = 0; i < all.length; i++) {
+      var l = all[i];
+      var first = state[l[0]];
+      if (!first) continue;
+      var won = true;
+      for (var j = 1; j < WIN_LEN; j++) {
+        if (state[l[j]] !== first) { won = false; break; }
+      }
+      if (won) {
+        finish("win", first, l);
+        return true;
+      }
+    }
+    var full = true;
+    for (var k = 0; k < state.length; k++) {
+      if (!state[k]) { full = false; break; }
+    }
+    if (full) {
+      finish("draw", "", []);
+      return true;
+    }
+    return false;
+  }
+
+  function finish(kind, winner, line) {
+    finished = true;
+    for (var i = 0; i < cells.length; i++) cells[i].disabled = true;
+    restartBtn.disabled = false;
+
+    if (kind === "win") {
+      for (var j = 0; j < line.length; j++) cells[line[j]].classList.add("win");
+      resultText.textContent = players[winner] + " wins!";
+      resultSub.textContent = "Three in a row — line complete";
+      overlay.className = "overlay " + (winner === "X" ? "win-x" : "win-o");
+      turnText.textContent = players[winner] + " wins";
+      turnText.classList.toggle("is-o", winner === "O");
+    } else {
+      resultText.textContent = "It's a draw!";
+      resultSub.textContent = "No empty cells remain";
+      overlay.className = "overlay";
+      turnText.textContent = "Draw";
+      turnText.classList.remove("is-o");
+    }
+    overlay.hidden = false;
+    overlayRestart.focus();
+  }
+
+  function renderTurn() {
+    turnText.textContent = players[current];
+    turnText.classList.toggle("is-o", current === "O");
+  }
+
+  function restart() {
+    state = [];
+    current = "X";
+    finished = false;
+    overlay.hidden = true;
+    overlay.className = "overlay";
+    for (var i = 0; i < cells.length; i++) {
+      state.push("");
+      cells[i].textContent = "";
+      cells[i].disabled = false;
+      cells[i].className = "cell";
+      cells[i].setAttribute("aria-label", cellLabel(Math.floor(i / SIZE) + 1, (i % SIZE) + 1, ""));
+    }
+    renderTurn();
+    cells[0].focus();
+  }
+
+  restartBtn.addEventListener("click", restart);
+  overlayRestart.addEventListener("click", restart);
+
+  makeCells();
+  renderTurn();
+})();
+</script>
+</body>
+</html>
