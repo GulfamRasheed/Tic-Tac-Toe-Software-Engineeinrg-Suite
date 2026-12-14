@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tic-Tac-Toe — Y2K Chrome Prototype 02</title>
+<style>
+  :root {
+    --ink: #1c1b2e;
+    --muted: #5d5b7a;
+    --pink: #e01888;
+    --pink-deep: #b80065;
+    --pink-soft: #ffe3f1;
+    --blue: #2438c9;
+    --blue-soft: #e6ebff;
+    --lime: #b7f000;
+    --line: #c9cdea;
+    --focus: #1414c8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background:
+      repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.3) 0 16px, rgba(255, 255, 255, 0) 16px 44px),
+      linear-gradient(160deg, #e9e7f8 0%, #f6eaf6 48%, #e3f3fb 100%);
+    color: var(--ink);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 16px;
+    line-height: 1.35;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  .sparkle {
+    position: fixed;
+    pointer-events: none;
+    z-index: 0;
+    clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+    animation: twinkle 3.2s ease-in-out infinite;
+  }
+
+  .sparkle.s1 { top: 9%; left: 7%; width: 46px; height: 46px; background: #ffffff; }
+  .sparkle.s2 { top: 22%; right: 9%; width: 30px; height: 30px; background: var(--pink); animation-delay: 1.1s; }
+  .sparkle.s3 { bottom: 12%; left: 11%; width: 36px; height: 36px; background: #7fd4ff; animation-delay: 2s; }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.35; transform: scale(0.9) rotate(0deg); }
+    50% { opacity: 1; transform: scale(1.1) rotate(12deg); }
+  }
+
+  .shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    background: linear-gradient(180deg, #ffffff, #f4f5fd);
+    border: 3px solid #ffffff;
+    border-radius: 28px;
+    box-shadow: 0 0 0 2px var(--line), 0 22px 45px rgba(74, 64, 160, 0.3), inset 0 2px 0 #ffffff;
+    padding: clamp(16px, 4.5vw, 26px);
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+
+  .topbar h1 {
+    font-size: clamp(1.6rem, 7.5vw, 2.2rem);
+    font-weight: 900;
+    font-style: italic;
+    text-transform: uppercase;
+    letter-spacing: -0.01em;
+    line-height: 1.05;
+    background: linear-gradient(180deg, #ffffff 0%, #cfd3e6 32%, #8d93b4 49%, #ffffff 50%, #eef0fa 66%, #9aa0c0 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(2px 3px 0 rgba(224, 24, 136, 0.55));
+  }
+
+  @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+    .topbar h1 { color: #5b6185; filter: none; background: none; }
+  }
+
+  .tag {
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: #ffffff;
+    background: linear-gradient(180deg, var(--pink), var(--pink-deep));
+    border-radius: 999px;
+    padding: 6px 13px;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 4px 10px rgba(224, 24, 136, 0.35);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  }
+
+  .status {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+    padding: 11px 16px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffffff, #eceffa);
+    border: 2px solid var(--line);
+    box-shadow: inset 0 2px 0 #ffffff, 0 6px 14px rgba(74, 64, 160, 0.16);
+  }
+
+  .status .label {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .turn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 800;
+    font-size: clamp(0.95rem, 4.2vw, 1.1rem);
+    color: var(--ink);
+  }
+
+  .turn-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    color: #ffffff;
+    font-weight: 900;
+    font-size: 1.05rem;
+    line-height: 1;
+    box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.5), 0 4px 8px rgba(40, 40, 90, 0.28);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  }
+
+  .turn-chip.x { background: radial-gradient(circle at 32% 28%, #f5289b, var(--pink) 75%); }
+  .turn-chip.o { background: radial-gradient(circle at 32% 28%, #5f79ff, var(--blue) 75%); }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .legend i {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6);
+  }
+  .legend .k-x i { background: radial-gradient(circle at 32% 28%, #f5289b, var(--pink) 75%); }
+  .legend .k-o i { background: radial-gradient(circle at 32% 28%, #5f79ff, var(--blue) 75%); }
+
+  .board-wrap { position: relative; margin-top: 14px; }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9px;
+    aspect-ratio: 1 / 1;
+  }
+
+  .cell {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    background: linear-gradient(180deg, #ffffff 0%, #f2f3fb 55%, #e4e7f6 100%);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: clamp(1.4rem, 9vw, 2.3rem);
+    font-weight: 900;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 0;
+    box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.95), 0 5px 10px rgba(80, 86, 160, 0.16);
+    transition: transform 130ms ease, box-shadow 130ms ease, background 130ms ease;
+  }
+
+  .board[data-turn="X"] .cell:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ffffff, #ffe9f4 60%, #ffd4ea);
+    box-shadow: inset 0 3px 0 #ffffff, 0 8px 16px rgba(224, 24, 136, 0.3), 0 0 0 3px rgba(224, 24, 136, 0.45);
+    transform: translateY(-4px);
+  }
+
+  .board[data-turn="O"] .cell:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ffffff, #eef1ff 60%, #d6deff);
+    box-shadow: inset 0 3px 0 #ffffff, 0 8px 16px rgba(36, 56, 201, 0.28), 0 0 0 3px rgba(36, 56, 201, 0.4);
+    transform: translateY(-4px);
+  }
+
+  .cell:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; z-index: 2; }
+  .cell:active:not(:disabled) { transform: translateY(-1px) scale(0.96); }
+  .cell:disabled { cursor: default; }
+
+  .cell.x {
+    color: var(--pink);
+    background: linear-gradient(180deg, #ffffff, var(--pink-soft) 55%, #ffc9e5);
+    text-shadow: 0 2px 0 rgba(255, 255, 255, 0.8), 0 3px 7px rgba(40, 40, 90, 0.25);
+  }
+
+  .cell.o {
+    color: var(--blue);
+    background: linear-gradient(180deg, #ffffff, var(--blue-soft) 55%, #cdd8ff);
+    text-shadow: 0 2px 0 rgba(255, 255, 255, 0.85), 0 3px 7px rgba(40, 40, 90, 0.25);
+  }
+
+  .board.over .cell:not(.x):not(.o) { opacity: 0.5; }
+
+  .cell.win {
+    background: linear-gradient(180deg, #e6ff8a, var(--lime) 70%);
+    box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.7), 0 0 0 3px var(--ink), 0 8px 16px rgba(80, 86, 160, 0.25);
+    animation: win-pop 0.55s ease-in-out infinite alternate;
+  }
+
+  @keyframes win-pop {
+    from { transform: scale(1); }
+    to { transform: scale(1.06); }
+  }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
+  .btn {
+    flex: 1 1 150px;
+    appearance: none;
+    -webkit-appearance: none;
+    border: none;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: clamp(0.9rem, 3.8vw, 1rem);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 13px 18px;
+    cursor: pointer;
+    color: #ffffff;
+    background: linear-gradient(180deg, var(--pink), var(--pink-deep));
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 6px 14px rgba(224, 24, 136, 0.35);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+    transition: transform 130ms ease, box-shadow 130ms ease;
+  }
+
+  .btn.ghost {
+    background: linear-gradient(180deg, #f7f8fd, #d7dbf0);
+    color: var(--ink);
+    text-shadow: none;
+    border: 2px solid var(--line);
+    box-shadow: inset 0 2px 0 #ffffff, 0 6px 14px rgba(74, 64, 160, 0.22);
+  }
+
+  .btn:hover:not(:disabled) {
+    transform: translateY(-3px);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 10px 20px rgba(224, 24, 136, 0.42);
+  }
+
+  .btn.ghost:hover:not(:disabled) {
+    box-shadow: inset 0 2px 0 #ffffff, 0 10px 20px rgba(74, 64, 160, 0.3);
+  }
+
+  .btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .btn:active:not(:disabled) { transform: translateY(-1px) scale(0.97); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .footnote {
+    margin-top: 14px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    border-top: 2px dashed var(--line);
+    padding-top: 10px;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(233, 231, 248, 0.93);
+    border-radius: 20px;
+    z-index: 5;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .overlay.show { display: flex; }
+
+  .overlay-card {
+    width: 100%;
+    max-width: 330px;
+    background: linear-gradient(180deg, #ffffff, #f3f4fd);
+    border: 2px solid var(--line);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 0 0 3px #ffffff, 0 18px 36px rgba(74, 64, 160, 0.35);
+  }
+
+  .overlay-head {
+    background: linear-gradient(180deg, var(--pink), var(--pink-deep));
+    color: #ffffff;
+    padding: 9px 14px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  }
+
+  .overlay-body { padding: 16px 18px 20px; }
+
+  .overlay-body h2 {
+    font-size: clamp(1.5rem, 7.5vw, 2.1rem);
+    font-weight: 900;
+    font-style: italic;
+    text-transform: uppercase;
+    line-height: 1.05;
+    margin-bottom: 6px;
+    word-break: break-word;
+  }
+
+  .overlay-body h2.win-x { color: var(--pink); }
+  .overlay-body h2.win-o { color: var(--blue); }
+  .overlay-body h2.draw { color: var(--ink); }
+
+  .overlay-body p {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  .overlay-body .btn { width: 100%; }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  @media (max-width: 420px) {
+    .sparkle.s2, .sparkle.s3 { display: none; }
+    .sparkle.s1 { width: 32px; height: 32px; }
+  }
+
+  @media (max-width: 380px) {
+    .shell { padding: 14px; border-radius: 22px; }
+    .board { gap: 6px; }
+    .cell { border-radius: 12px; font-size: clamp(1.2rem, 9.5vw, 1.8rem); }
+    .status { padding: 9px 13px; border-radius: 24px; }
+    .controls { gap: 8px; }
+    .btn { padding: 11px 12px; }
+    .turn-chip { width: 28px; height: 28px; font-size: 0.95rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="sparkle s1" aria-hidden="true"></div>
+  <div class="sparkle s2" aria-hidden="true"></div>
+  <div class="sparkle s3" aria-hidden="true"></div>
+
+  <main class="shell" aria-labelledby="game-title">
+    <header class="topbar">
+      <h1 id="game-title">Tic Tac Toe</h1>
+      <span class="tag">y2k chrome / 4x4</span>
+    </header>
+
+    <div class="status" id="status" role="status" aria-live="polite" data-turn="X">
+      <span class="label" id="statusLabel">Next up</span>
+      <span class="turn">
+        <span class="turn-chip x" id="turnChip" aria-hidden="true">X</span>
+        <span id="turnText">Player X</span>
+      </span>
+    </div>
+
+    <div class="legend" aria-hidden="true">
+      <span class="k-x"><i></i> X - pink</span>
+      <span class="k-o"><i></i> O - blue</span>
+      <span>4 in a row wins</span>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board" id="board" role="grid" aria-label="Tic-Tac-Toe board, 4 by 4" data-turn="X"></div>
+
+      <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle" hidden>
+        <div class="overlay-card">
+          <div class="overlay-head">Game over</div>
+          <div class="overlay-body">
+            <h2 id="resultTitle">Winner</h2>
+            <p id="resultDetail"></p>
+            <button type="button" class="btn" id="overlayRestart">Play again</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button type="button" class="btn" id="restartBtn">New game</button>
+      <button type="button" class="btn ghost" id="clearFocusBtn">Clear focus</button>
+    </div>
+
+    <p class="footnote">Tap a cell, or Tab + Enter. Four in a row wins on the 4x4 grid. Y2K chrome, zero assets.</p>
+    <p class="sr-only" id="liveAnnounce" aria-live="polite"></p>
+  </main>
+
+<script>
+(function () {
+  var SIZE = 4;
+  var WIN_LEN = 4;
+  var boardEl = document.getElementById("board");
+  var statusEl = document.getElementById("status");
+  var statusLabel = document.getElementById("statusLabel");
+  var turnChip = document.getElementById("turnChip");
+  var turnText = document.getElementById("turnText");
+  var overlay = document.getElementById("overlay");
+  var resultTitle = document.getElementById("resultTitle");
+  var resultDetail = document.getElementById("resultDetail");
+  var overlayRestart = document.getElementById("overlayRestart");
+  var restartBtn = document.getElementById("restartBtn");
+  var clearFocusBtn = document.getElementById("clearFocusBtn");
+  var live = document.getElementById("liveAnnounce");
+
+  var cells = [];
+  var state = [];
+  var current = "X";
+  var gameOver = false;
+
+  function buildBoard() {
+    boardEl.innerHTML = "";
+    cells = [];
+    state = [];
+    for (var r = 0; r < SIZE; r++) {
+      for (var c = 0; c < SIZE; c++) {
+        state.push("");
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cell";
+        btn.setAttribute("role", "gridcell");
+        btn.setAttribute("aria-label", "Row " + (r + 1) + ", column " + (c + 1) + ", empty");
+        btn.dataset.index = String(r * SIZE + c);
+        btn.dataset.row = String(r);
+        btn.dataset.col = String(c);
+        btn.addEventListener("click", onCellClick);
+        boardEl.appendChild(btn);
+        cells.push(btn);
+      }
+    }
+    boardEl.classList.remove("over");
+  }
+
+  function setStatusTurn() {
+    statusEl.setAttribute("data-turn", current);
+    boardEl.setAttribute("data-turn", current);
+    statusLabel.textContent = "Next up";
+    turnText.textContent = "Player " + current;
+    turnChip.textContent = current;
+    turnChip.className = "turn-chip " + (current === "X" ? "x" : "o");
+    turnChip.style.visibility = "visible";
+    statusEl.setAttribute("aria-label", "Current turn: player " + current);
+  }
+
+  function announce(msg) {
+    live.textContent = "";
+    window.setTimeout(function () {
+      live.textContent = msg;
+    }, 30);
+  }
+
+  function getWinLine(idx) {
+    var r = Math.floor(idx / SIZE);
+    var c = idx % SIZE;
+    var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+    for (var d = 0; d < dirs.length; d++) {
+      var dr = dirs[d][0];
+      var dc = dirs[d][1];
+      var line = [idx];
+      var i = 1;
+      while (true) {
+        var nr = r + dr * i;
+        var nc = c + dc * i;
+        if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE) break;
+        var ni = nr * SIZE + nc;
+        if (state[ni] !== current) break;
+        line.push(ni);
+        i++;
+      }
+      i = 1;
+      while (true) {
+        var pr = r - dr * i;
+        var pc = c - dc * i;
+        if (pr < 0 || pr >= SIZE || pc < 0 || pc >= SIZE) break;
+        var pi = pr * SIZE + pc;
+        if (state[pi] !== current) break;
+        line.unshift(pi);
+        i++;
+      }
+      if (line.length >= WIN_LEN) return line;
+    }
+    return null;
+  }
+
+  function isDraw() {
+    for (var i = 0; i < state.length; i++) {
+      if (state[i] === "") return false;
+    }
+    return true;
+  }
+
+  function lockBoard() {
+    for (var i = 0; i < cells.length; i++) {
+      cells[i].disabled = true;
+    }
+    boardEl.classList.add("over");
+  }
+
+  function showOverlay(kind) {
+    overlay.hidden = false;
+    overlay.classList.add("show");
+    if (kind === "win") {
+      resultTitle.textContent = current + " wins!";
+      resultTitle.className = current === "X" ? "win-x" : "win-o";
+      resultDetail.textContent = "Four in a row — that line is totally fetch.";
+      statusLabel.textContent = "Result";
+      turnText.textContent = current + " wins";
+      turnChip.textContent = current;
+      turnChip.className = "turn-chip " + (current === "X" ? "x" : "o");
+      announce("Player " + current + " wins.");
+    } else {
+      resultTitle.textContent = "Draw";
+      resultTitle.className = "draw";
+      resultDetail.textContent = "All 16 squares filled. Nobody wins.";
+      statusLabel.textContent = "Result";
+      turnText.textContent = "Draw";
+      turnChip.style.visibility = "hidden";
+      announce("Draw.");
+    }
+    window.setTimeout(function () {
+      overlayRestart.focus();
+    }, 0);
+  }
+
+  function hideOverlay() {
+    overlay.classList.remove("show");
+    overlay.hidden = true;
+  }
+
+  function onCellClick(e) {
+    var btn = e.currentTarget;
+    if (gameOver || btn.disabled) return;
+    var idx = Number(btn.dataset.index);
+    if (state[idx] !== "") return;
+
+    state[idx] = current;
+    btn.textContent = current;
+    btn.classList.add(current === "X" ? "x" : "o");
+    btn.disabled = true;
+    btn.setAttribute(
+      "aria-label",
+      "Row " + (Number(btn.dataset.row) + 1) +
+        ", column " + (Number(btn.dataset.col) + 1) +
+        ", " + current
+    );
+
+    var line = getWinLine(idx);
+    if (line) {
+      gameOver = true;
+      for (var i = 0; i < line.length; i++) {
+        cells[line[i]].classList.add("win");
+      }
+      lockBoard();
+      showOverlay("win");
+      return;
+    }
+
+    if (isDraw()) {
+      gameOver = true;
+      lockBoard();
+      showOverlay("draw");
+      return;
+    }
+
+    current = current === "X" ? "O" : "X";
+    setStatusTurn();
+  }
+
+  function restart() {
+    hideOverlay();
+    current = "X";
+    gameOver = false;
+    buildBoard();
+    setStatusTurn();
+    announce("New game. Turn: player X.");
+    if (cells[0]) cells[0].focus();
+  }
+
+  restartBtn.addEventListener("click", restart);
+  overlayRestart.addEventListener("click", restart);
+  clearFocusBtn.addEventListener("click", function () {
+    if (document.activeElement && document.activeElement.blur) {
+      document.activeElement.blur();
+    }
+  });
+
+  overlay.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      restart();
+    }
+  });
+
+  buildBoard();
+  setStatusTurn();
+})();
+</script>
+</body>
+</html>
