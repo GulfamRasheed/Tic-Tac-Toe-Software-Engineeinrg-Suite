@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype 01 · Comic Book Pop-Art · Tic-Tac-Toe</title>
+<style>
+  /* ===== Reset / page ===== */
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: clamp(16px, 5vw, 40px) clamp(12px, 4vw, 24px);
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    color: #111111;
+    background-color: #fffdf6;
+    background-image: radial-gradient(rgba(17, 17, 17, .13) 1.6px, transparent 1.7px);
+    background-size: 15px 15px;
+  }
+
+  /* ===== Card / comic panel ===== */
+  .card {
+    position: relative;
+    width: 100%;
+    max-width: 460px;
+    background: #ffffff;
+    border: 5px solid #111111;
+    border-radius: 22px;
+    box-shadow: 10px 10px 0 #111111;
+    padding: clamp(16px, 4.5vw, 26px);
+  }
+
+  .sticker {
+    position: absolute;
+    top: -16px;
+    right: -16px;
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    background: #ff2e88;
+    border: 3px solid #111111;
+    color: #111111;
+    font-family: Impact, "Arial Black", "Franklin Gothic Heavy", sans-serif;
+    font-size: .78rem;
+    letter-spacing: .04em;
+    display: grid;
+    place-items: center;
+    transform: rotate(12deg);
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* ===== Header ===== */
+  .head { position: relative; margin-bottom: 14px; }
+  .tag {
+    display: inline-block;
+    background: #ff2e88;
+    color: #111111;
+    border: 3px solid #111111;
+    border-radius: 999px;
+    padding: .35em .9em;
+    font-size: .68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .16em;
+    transform: rotate(-2deg);
+  }
+  .title {
+    margin: .35em 0 0;
+    font-family: Impact, "Arial Black", "Franklin Gothic Heavy", sans-serif;
+    font-size: clamp(2.1rem, 10vw, 3.2rem);
+    line-height: .95;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+    color: #e8112d;
+    text-shadow: 3px 3px 0 #111111, -2px 3px 0 #111111, 3px -2px 0 #111111,
+                 -2px -2px 0 #111111, 7px 7px 0 #ffd400;
+  }
+
+  /* ===== Turn status (speech bubble) ===== */
+  .status {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .6em;
+    background: #ffffff;
+    border: 3px solid #111111;
+    border-radius: 999px;
+    padding: .6em 1.1em;
+    margin: 22px 0 4px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-size: clamp(.78rem, 3.6vw, .95rem);
+  }
+  .status::after {
+    content: "";
+    position: absolute;
+    left: 38px;
+    bottom: -15px;
+    width: 0;
+    height: 0;
+    border: 11px solid transparent;
+    border-top-color: #111111;
+    z-index: 1;
+  }
+  .status::before {
+    content: "";
+    position: absolute;
+    left: 42px;
+    bottom: -8px;
+    width: 0;
+    height: 0;
+    border: 7px solid transparent;
+    border-top-color: #ffffff;
+    z-index: 2;
+  }
+  .status.is-result {
+    background: #ffd400;
+  }
+  .status.is-result::before { border-top-color: #ffd400; }
+  .chip {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 3px solid #111111;
+    font-family: Impact, "Arial Black", sans-serif;
+    font-size: .95rem;
+    line-height: 1;
+    color: #ffffff;
+    background: #e8112d;
+  }
+  .chip.chip-o { background: #0f4bd8; }
+
+  /* ===== Board ===== */
+  .board {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: #111111;
+    border: 4px solid #111111;
+    border-radius: 14px;
+    padding: 6px;
+    margin: 16px 0 12px;
+  }
+  .brow { display: flex; gap: 6px; }
+  .cell {
+    flex: 1 1 0;
+    appearance: none;
+    -webkit-appearance: none;
+    aspect-ratio: 1 / 1;
+    min-width: 0;
+    border: 0;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #111111;
+    font-family: Impact, "Arial Black", "Franklin Gothic Heavy", sans-serif;
+    font-size: clamp(1.7rem, 11vw, 2.7rem);
+    line-height: 1;
+    cursor: pointer;
+    transition: background .12s ease, box-shadow .12s ease, transform .12s ease;
+  }
+  .cell:hover:not([aria-disabled="true"]) {
+    background: #ffe45e;
+    box-shadow: inset 0 0 0 3px #111111;
+    transform: scale(1.03);
+  }
+  .cell:focus-visible {
+    outline: 4px solid #0f4bd8;
+    outline-offset: -5px;
+  }
+  .cell:active:not([aria-disabled="true"]) { transform: scale(.96); }
+  .cell[aria-disabled="true"] { cursor: default; }
+  .cell[aria-disabled="true"]:hover {
+    background: #ffffff;
+    box-shadow: none;
+    transform: none;
+  }
+  .mark-x {
+    color: #e8112d;
+    text-shadow: 2px 2px 0 #111111;
+  }
+  .mark-o {
+    color: #0f4bd8;
+    text-shadow: 2px 2px 0 #111111;
+  }
+  .cell.win,
+  .cell.win:hover,
+  .cell.win[aria-disabled="true"]:hover {
+    background: #ffd400;
+    box-shadow: none;
+    transform: none;
+    animation: pop .4s ease-in-out infinite alternate;
+  }
+  @keyframes pop { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+  /* ===== Legend / actions / foot ===== */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4em 1.2em;
+    justify-content: space-between;
+    font-size: .74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: #444444;
+  }
+  .legend .lx { color: #e8112d; font-family: Impact, "Arial Black", sans-serif; font-size: 1rem; }
+  .legend .lo { color: #0f4bd8; font-family: Impact, "Arial Black", sans-serif; font-size: 1rem; }
+
+  .actions { display: flex; justify-content: center; margin-top: 16px; }
+
+  .foot {
+    margin: 14px 0 0;
+    text-align: center;
+    font-size: .68rem;
+    text-transform: uppercase;
+    letter-spacing: .14em;
+    color: #555555;
+  }
+
+  /* ===== Buttons ===== */
+  .btn {
+    font-family: Impact, "Arial Black", "Franklin Gothic Heavy", sans-serif;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-size: 1rem;
+    padding: .7em 1.5em;
+    background: #ffd400;
+    color: #111111;
+    border: 3px solid #111111;
+    border-radius: 999px;
+    box-shadow: 4px 4px 0 #111111;
+    cursor: pointer;
+    transition: transform .1s ease, box-shadow .1s ease, background .1s ease;
+  }
+  .btn:hover {
+    background: #ffe45e;
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 #111111;
+  }
+  .btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 #111111;
+  }
+  .btn:focus-visible {
+    outline: 4px solid #0f4bd8;
+    outline-offset: 3px;
+  }
+  .btn-wide { width: 100%; margin-top: 14px; }
+
+  /* ===== Result overlay ===== */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(255, 255, 255, .88);
+    border-radius: 17px;
+    overflow: hidden;
+  }
+  .overlay[hidden] { display: none; }
+  .result-wrap { position: relative; width: min(100%, 320px); }
+  .burst {
+    position: absolute;
+    inset: -15% -10%;
+    background: #ffd400;
+    z-index: 0;
+    clip-path: polygon(50% 0%, 63% 18.6%, 85.4% 14.6%, 81.4% 37%, 100% 50%,
+      81.4% 63%, 85.4% 85.4%, 63% 81.4%, 50% 100%, 37% 81.4%, 14.6% 85.4%,
+      18.6% 63%, 0% 50%, 18.6% 37%, 14.6% 14.6%, 37% 18.6%);
+  }
+  .result {
+    position: relative;
+    z-index: 1;
+    background: #ffffff;
+    border: 5px solid #111111;
+    border-radius: 16px;
+    box-shadow: 8px 8px 0 #111111;
+    padding: 20px 18px;
+    text-align: center;
+    transform: rotate(-1.5deg);
+  }
+  .kicker {
+    display: inline-block;
+    margin: 0;
+    background: #ff2e88;
+    color: #111111;
+    border: 3px solid #111111;
+    border-radius: 999px;
+    padding: .3em .9em;
+    font-size: .68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .16em;
+    transform: rotate(2deg);
+  }
+  .result-title {
+    margin: .5em 0 .1em;
+    font-family: Impact, "Arial Black", "Franklin Gothic Heavy", sans-serif;
+    font-size: clamp(1.7rem, 8vw, 2.4rem);
+    text-transform: uppercase;
+    line-height: 1;
+    color: #e8112d;
+    text-shadow: 3px 3px 0 #111111, -2px 3px 0 #111111, 3px -2px 0 #111111, -2px -2px 0 #111111;
+  }
+  .result-title.t-o { color: #0f4bd8; }
+  .result-title.t-draw { color: #ff2e88; }
+  .result-sub {
+    margin: .4em 0 0;
+    font-size: .92rem;
+    font-weight: 700;
+    color: #444444;
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 430px) {
+    .sticker { display: none; }
+  }
+  @media (max-width: 400px) {
+    .card { box-shadow: 6px 6px 0 #111111; border-width: 4px; }
+    .board { gap: 4px; padding: 4px; border-width: 3px; }
+    .brow { gap: 4px; }
+    .status { padding: .5em .9em; margin-top: 20px; }
+    .btn { padding: .6em 1.1em; font-size: .9rem; }
+    .result { padding: 16px 14px; }
+    .legend { justify-content: center; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="card">
+  <span class="sticker" aria-hidden="true">3×3</span>
+
+  <header class="head">
+    <span class="tag">Pop-art edition</span>
+    <h1 class="title">Tic Tac Toe!</h1>
+  </header>
+
+  <div class="status" id="status" role="status" aria-live="polite">
+    <span class="chip" id="chip" aria-hidden="true">X</span>
+    <span id="status-text">Player X's turn</span>
+  </div>
+
+  <div class="board" id="board" role="grid" aria-label="Tic-Tac-Toe board, 3 by 3">
+    <div class="brow" role="row">
+      <button type="button" class="cell" role="gridcell" data-i="0" aria-label="Row 1, column 1, empty"></button>
+      <button type="button" class="cell" role="gridcell" data-i="1" aria-label="Row 1, column 2, empty"></button>
+      <button type="button" class="cell" role="gridcell" data-i="2" aria-label="Row 1, column 3, empty"></button>
+    </div>
+    <div class="brow" role="row">
+      <button type="button" class="cell" role="gridcell" data-i="3" aria-label="Row 2, column 1, empty"></button>
+      <button type="button" class="cell" role="gridcell" data-i="4" aria-label="Row 2, column 2, empty"></button>
+      <button type="button" class="cell" role="gridcell" data-i="5" aria-label="Row 2, column 3, empty"></button>
+    </div>
+    <div class="brow" role="row">
+      <button type="button" class="cell" role="gridcell" data-i="6" aria-label="Row 3, column 1, empty"></button>
+      <button type="button" class="cell" role="gridcell" data-i="7" aria-label="Row 3, column 2, empty"></button>
+      <button type="button" class="cell" role="gridcell" data-i="8" aria-label="Row 3, column 3, empty"></button>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><b class="lx">X</b> red</span>
+    <span><b class="lo">O</b> blue</span>
+    <span>3 in a row wins</span>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="btn" id="restart">Restart</button>
+  </div>
+
+  <p class="foot">Prototype 01 · Comic book pop-art · 3 × 3</p>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="result-wrap">
+      <div class="burst" aria-hidden="true"></div>
+      <div class="result" role="dialog" aria-modal="true" aria-labelledby="result-title" aria-describedby="result-sub">
+        <p class="kicker" id="result-kicker">Game over</p>
+        <h2 class="result-title" id="result-title">Player X wins!</h2>
+        <p class="result-sub" id="result-sub">Three in a row — pow!</p>
+        <button type="button" class="btn btn-wide" id="play-again">Play again</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var SIZE = 3;
+  var WINN = 3;
+
+  var board = document.getElementById('board');
+  var cells = Array.prototype.slice.call(board.querySelectorAll('.cell'));
+  var statusEl = document.getElementById('status');
+  var statusText = document.getElementById('status-text');
+  var chip = document.getElementById('chip');
+  var overlay = document.getElementById('overlay');
+  var resultTitle = document.getElementById('result-title');
+  var resultSub = document.getElementById('result-sub');
+  var playAgain = document.getElementById('play-again');
+  var restartBtn = document.getElementById('restart');
+
+  var grid = [];
+  var current = 'X';
+  var over = false;
+
+  function label(i, value) {
+    var r = Math.floor(i / SIZE) + 1;
+    var c = (i % SIZE) + 1;
+    return 'Row ' + r + ', column ' + c + ', ' + value;
+  }
+
+  function setStatus(text) {
+    statusText.textContent = text;
+  }
+
+  function setChip(player) {
+    chip.textContent = player;
+    chip.className = 'chip' + (player === 'O' ? ' chip-o' : '');
+  }
+
+  function reset(focusFirst) {
+    grid = [];
+    for (var g = 0; g < SIZE * SIZE; g++) { grid.push(''); }
+    current = 'X';
+    over = false;
+    for (var i = 0; i < cells.length; i++) {
+      var b = cells[i];
+      b.textContent = '';
+      b.className = 'cell';
+      b.removeAttribute('aria-disabled');
+      b.setAttribute('aria-label', label(i, 'empty'));
+    }
+    statusEl.classList.remove('is-result');
+    overlay.hidden = true;
+    setStatus("Player X's turn");
+    setChip('X');
+    if (focusFirst) { cells[0].focus(); }
+  }
+
+  function findWin() {
+    var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+    for (var r = 0; r < SIZE; r++) {
+      for (var c = 0; c < SIZE; c++) {
+        var m = grid[r * SIZE + c];
+        if (!m) { continue; }
+        for (var d = 0; d < dirs.length; d++) {
+          var dr = dirs[d][0];
+          var dc = dirs[d][1];
+          var er = r + dr * (WINN - 1);
+          var ec = c + dc * (WINN - 1);
+          if (er < 0 || er >= SIZE || ec < 0 || ec >= SIZE) { continue; }
+          var ok = true;
+          for (var k = 1; k < WINN; k++) {
+            if (grid[(r + dr * k) * SIZE + (c + dc * k)] !== m) { ok = false; break; }
+          }
+          if (ok) {
+            var line = [];
+            for (var k2 = 0; k2 < WINN; k2++) {
+              line.push((r + dr * k2) * SIZE + (c + dc * k2));
+            }
+            return { player: m, line: line };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function endGame(message, winner, note) {
+    for (var i = 0; i < cells.length; i++) {
+      cells[i].setAttribute('aria-disabled', 'true');
+    }
+    resultTitle.textContent = message;
+    resultTitle.className = 'result-title' +
+      (winner === 'X' ? ' t-x' : winner === 'O' ? ' t-o' : ' t-draw');
+    resultSub.textContent = note;
+    statusEl.classList.add('is-result');
+    setStatus(message);
+    if (winner) { setChip(winner); }
+    overlay.hidden = false;
+    playAgain.focus();
+  }
+
+  function play(i) {
+    if (over || grid[i]) { return; }
+    grid[i] = current;
+    var b = cells[i];
+    b.textContent = current;
+    b.classList.add(current === 'X' ? 'mark-x' : 'mark-o');
+    b.setAttribute('aria-disabled', 'true');
+    b.setAttribute('aria-label', label(i, current));
+
+    var res = findWin();
+    if (res) {
+      over = true;
+      for (var j = 0; j < res.line.length; j++) {
+        cells[res.line[j]].classList.add('win');
+      }
+      endGame('Player ' + res.player + ' wins!', res.player, 'Three in a row — pow!');
+      return;
+    }
+
+    var full = true;
+    for (var q = 0; q < grid.length; q++) {
+      if (!grid[q]) { full = false; break; }
+    }
+    if (full) {
+      over = true;
+      endGame("It's a draw!", null, 'No empty cells left — rematch?');
+      return;
+    }
+
+    current = (current === 'X') ? 'O' : 'X';
+    setStatus('Player ' + current + "'s turn");
+    setChip(current);
+  }
+
+  for (var i = 0; i < cells.length; i++) {
+    (function (idx) {
+      cells[idx].addEventListener('click', function () { play(idx); });
+    })(i);
+  }
+
+  restartBtn.addEventListener('click', function () { reset(false); });
+  playAgain.addEventListener('click', function () { reset(true); });
+
+  overlay.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      reset(true);
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      playAgain.focus();
+    }
+  });
+
+  reset(false);
+})();
+</script>
+</body>
+</html>
