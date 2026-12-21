@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tic-Tac-Toe — Blueprint (Prototype 01)</title>
+<style>
+  :root {
+    --bg: #0b2c4d;
+    --sheet: rgba(9, 38, 68, 0.86);
+    --line: rgba(127, 216, 247, 0.55);
+    --line-strong: #7fd8f7;
+    --line-dim: rgba(127, 216, 247, 0.16);
+    --ink: #e9f6ff;
+    --dim: #a9cde6;
+    --x: #ffb454;
+    --o: #7ef0ff;
+    --focus: #ffe066;
+    --win: #ffd45e;
+    --stamp: #ff6b57;
+    --cell: rgba(6, 28, 52, 0.55);
+    --cell-hover: rgba(127, 216, 247, 0.14);
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(12px, 3vw, 28px);
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, "Courier New", monospace;
+    color: var(--ink);
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(var(--line-dim) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line-dim) 1px, transparent 1px),
+      linear-gradient(rgba(127, 216, 247, 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(127, 216, 247, 0.07) 1px, transparent 1px);
+    background-size: 72px 72px, 72px 72px, 14px 14px, 14px 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Drawing sheet ---------- */
+  .sheet {
+    position: relative;
+    width: 100%;
+    max-width: 470px;
+    padding: clamp(16px, 4vw, 26px);
+    background: var(--sheet);
+    border: 1px solid var(--line-strong);
+    outline: 1px solid rgba(127, 216, 247, 0.28);
+    outline-offset: 5px;
+  }
+  .sheet::before,
+  .sheet::after {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--line-strong);
+  }
+  .sheet::before { top: -8px; left: -8px; border-right: 0; border-bottom: 0; }
+  .sheet::after { bottom: -8px; right: -8px; border-left: 0; border-top: 0; }
+
+  /* ---------- Header ---------- */
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 14px;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--dim);
+    border: 1px dashed var(--line);
+    padding: 3px 7px;
+    margin-bottom: 8px;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(1.15rem, 5.4vw, 1.55rem);
+    font-weight: 700;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+  }
+  .mode {
+    font-size: 0.62rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--dim);
+    border: 1px solid var(--line);
+    padding: 4px 8px;
+    white-space: nowrap;
+  }
+
+  /* ---------- Turn note (status) ---------- */
+  .note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    margin-bottom: 14px;
+    background: rgba(127, 216, 247, 0.06);
+    border: 1px solid var(--line);
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .note.is-result {
+    border-color: var(--win);
+    background: rgba(255, 212, 94, 0.1);
+  }
+  .note-tag {
+    background: var(--line-strong);
+    color: #062038;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    padding: 2px 7px;
+  }
+  #status-text { font-weight: 700; }
+  .chip {
+    margin-left: auto;
+    width: 24px;
+    height: 24px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border: 1px solid currentColor;
+    font-weight: 700;
+    font-size: 0.8rem;
+  }
+  .chip-x { color: var(--x); }
+  .chip-o { color: var(--o); }
+
+  /* ---------- Board ---------- */
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 8px;
+    background: rgba(127, 216, 247, 0.04);
+    border: 2px solid var(--line-strong);
+  }
+  .brow { display: contents; }
+
+  .cell {
+    position: relative;
+    appearance: none;
+    -webkit-appearance: none;
+    min-height: 56px;
+    aspect-ratio: 1 / 1;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    background: var(--cell);
+    border: 1px solid var(--line);
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .cell:hover:not([aria-disabled="true"]) {
+    background: var(--cell-hover);
+    border-color: var(--line-strong);
+  }
+  .cell:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    z-index: 2;
+  }
+  .cell[data-mark] {
+    background: rgba(127, 216, 247, 0.1);
+    cursor: default;
+  }
+  .cell[aria-disabled="true"] { cursor: default; }
+  .cell[aria-disabled="true"]:hover {
+    background: var(--cell);
+    border-color: var(--line);
+  }
+  .cell[data-mark][aria-disabled="true"]:hover {
+    background: rgba(127, 216, 247, 0.1);
+    border-color: var(--line);
+  }
+
+  /* Drafting crosshair on empty cells */
+  .cross {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 14px;
+    height: 14px;
+    transform: translate(-50%, -50%);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .cross::before,
+  .cross::after {
+    content: "";
+    position: absolute;
+    background: var(--line-strong);
+  }
+  .cross::before {
+    top: 0;
+    left: 50%;
+    width: 1px;
+    height: 100%;
+    transform: translateX(-50%);
+  }
+  .cross::after {
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    transform: translateY(-50%);
+  }
+  .cell[data-mark] .cross,
+  .board.is-over .cross { display: none; }
+
+  /* Marks (line-work X and O, drawn in CSS) */
+  .mark,
+  .ghost {
+    position: absolute;
+    display: none;
+    pointer-events: none;
+  }
+  .mark { inset: 24%; }
+  .ghost { inset: 26%; opacity: 0.32; }
+  .cell[data-mark] .mark { display: block; }
+  .cell:not([data-mark]):hover .ghost,
+  .cell:not([data-mark]):focus-visible .ghost { display: block; }
+  .cell[aria-disabled="true"] .ghost { display: none !important; }
+
+  .mk-x::before,
+  .mk-x::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    margin-top: -2px;
+    background: currentColor;
+    border-radius: 2px;
+    transform: rotate(45deg);
+  }
+  .mk-x::after { transform: rotate(-45deg); }
+  .mk-o {
+    border: 4px solid currentColor;
+    border-radius: 50%;
+  }
+  .mk-x { color: var(--x); }
+  .mk-o { color: var(--o); }
+
+  /* Win state */
+  @keyframes win-blink {
+    0%, 100% { background: rgba(255, 212, 94, 0.14); border-color: var(--line); }
+    50% { background: rgba(255, 212, 94, 0.3); border-color: var(--win); }
+  }
+  .cell.win {
+    background: rgba(255, 212, 94, 0.18);
+    border-color: var(--win);
+    animation: win-blink 1.4s ease-in-out infinite;
+  }
+
+  /* ---------- Legend / actions / hint ---------- */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-top: 12px;
+    font-size: 0.66rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .legend .lx { color: var(--x); }
+  .legend .lo { color: var(--o); }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .hint {
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .btn {
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 10px 16px;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+  .btn:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+  }
+  .btn-ghost:hover { background: rgba(127, 216, 247, 0.14); }
+  .btn-ghost:active { transform: translateY(1px); }
+  .btn-solid {
+    background: var(--line-strong);
+    color: #062038;
+    border: 1px solid var(--line-strong);
+  }
+  .btn-solid:hover { background: #a5e7ff; }
+  .btn-solid:active { transform: translateY(1px); }
+
+  /* ---------- Engineering title block ---------- */
+  .tb {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: 16px;
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+  .tb-cell {
+    min-width: 0;
+    padding: 6px 9px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    font-size: 0.6rem;
+    color: var(--dim);
+  }
+  .tb-label {
+    display: block;
+    font-size: 0.54rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  .tb-cell strong {
+    display: block;
+    margin-top: 3px;
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ---------- Result stamp overlay ---------- */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    padding: 10px;
+    background: rgba(6, 24, 44, 0.8);
+  }
+  .overlay[hidden] { display: none; }
+  .stamp {
+    max-width: 92%;
+    padding: 14px 20px 16px;
+    text-align: center;
+    color: var(--stamp);
+    background: rgba(11, 44, 77, 0.94);
+    border: 3px double var(--stamp);
+    box-shadow: 0 0 0 3px rgba(11, 44, 77, 0.9);
+    transform: rotate(-6deg);
+  }
+  .stamp-kicker {
+    display: block;
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+  .stamp h2 {
+    margin: 7px 0 4px;
+    font-size: clamp(1.05rem, 5.5vw, 1.45rem);
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--stamp);
+  }
+  .stamp-sub {
+    display: block;
+    margin-bottom: 13px;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink);
+    opacity: 0.9;
+  }
+  .stamp .btn { display: inline-block; }
+
+  .foot {
+    margin: 14px 0 0;
+    font-size: 0.58rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 400px) {
+    .sheet { outline-offset: 3px; }
+    .sheet::before, .sheet::after { display: none; }
+    .board { gap: 5px; padding: 5px; border-width: 1.5px; }
+    .note { padding: 7px 9px; font-size: 0.7rem; gap: 7px; }
+    .actions { justify-content: center; }
+    .hint { width: 100%; text-align: center; order: 3; }
+    .tb { grid-template-columns: repeat(2, 1fr); }
+    .tb-cell:nth-child(3n) { border-right: 1px solid var(--line); }
+    .tb-cell:nth-child(2n) { border-right: 0; }
+    .legend { justify-content: center; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <header class="head">
+    <div>
+      <span class="tag">Drawing no. TTT-001 · Rev A</span>
+      <h1>Tic-Tac-Toe</h1>
+    </div>
+    <span class="mode">Blueprint · 3×3</span>
+  </header>
+
+  <div class="note" id="status" role="status" aria-live="polite">
+    <span class="note-tag">Note</span>
+    <span id="status-text">Player X to move</span>
+    <span class="chip chip-x" id="chip" aria-hidden="true">X</span>
+  </div>
+
+  <div class="board" id="board" role="grid" aria-label="Tic-Tac-Toe board, 3 by 3">
+    <div class="brow" role="row">
+      <button type="button" class="cell" role="gridcell" data-i="0" aria-label="Row 1, column 1, empty"><span class="cross" aria-hidden="true"></span><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="1" aria-label="Row 1, column 2, empty"><span class="cross" aria-hidden="true"></span><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="2" aria-label="Row 1, column 3, empty"><span class="cross" aria-hidden="true"></span><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+    </div>
+    <div class="brow" role="row">
+      <button type="button" class="cell" role="gridcell" data-i="3" aria-label="Row 2, column 1, empty"><span class="cross" aria-hidden="true"></span><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="4" aria-label="Row 2, column 2, empty"><span class="cross" aria-hidden="true"></span><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="5" aria-label="Row 2, column 3, empty"><span class="cross" aria-hidden="true"></span><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+    </div>
+    <div class="brow" role="row">
+      <button type="button" class="cell" role="gridcell" data-i="6" aria-label="Row 3, column 1, empty"><span class="cross" aria-hidden="true"></span><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="7" aria-label="Row 3, column 2, empty"><span class="cross" aria-hidden="true"></span><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="8" aria-label="Row 3, column 3, empty"><span class="cross" aria-hidden="true"></span><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><b class="lx">X</b> amber</span>
+    <span><b class="lo">O</b> cyan</span>
+    <span>3 in a row wins</span>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="btn btn-ghost" id="restart">Restart</button>
+    <span class="hint">Tab to a cell · Enter to place</span>
+  </div>
+
+  <div class="tb" aria-hidden="true">
+    <div class="tb-cell"><span class="tb-label">Drawn</span><strong>G. Rasheed</strong></div>
+    <div class="tb-cell"><span class="tb-label">Date</span><strong>2026-12-21</strong></div>
+    <div class="tb-cell"><span class="tb-label">Scale</span><strong>1:1</strong></div>
+    <div class="tb-cell"><span class="tb-label">Sheet</span><strong>1 of 1</strong></div>
+    <div class="tb-cell"><span class="tb-label">Title</span><strong>Tic-Tac-Toe UI</strong></div>
+    <div class="tb-cell"><span class="tb-label">Status</span><strong>For review</strong></div>
+  </div>
+
+  <p class="foot">Prototype 01 · Blueprint / technical drawing · 3 × 3</p>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="stamp" role="dialog" aria-modal="true" aria-labelledby="result-title" aria-describedby="result-sub">
+      <span class="stamp-kicker" id="result-kicker">Round result</span>
+      <h2 id="result-title">Player X wins</h2>
+      <span class="stamp-sub" id="result-sub">Approved — three in a row</span>
+      <button type="button" class="btn btn-solid" id="play-again">New game</button>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var SIZE = 3;
+  var WINN = 3;
+
+  var board = document.getElementById('board');
+  var cells = Array.prototype.slice.call(board.querySelectorAll('.cell'));
+  var statusEl = document.getElementById('status');
+  var statusText = document.getElementById('status-text');
+  var chip = document.getElementById('chip');
+  var overlay = document.getElementById('overlay');
+  var resultTitle = document.getElementById('result-title');
+  var resultSub = document.getElementById('result-sub');
+  var playAgain = document.getElementById('play-again');
+  var restartBtn = document.getElementById('restart');
+
+  var grid = [];
+  var current = 'X';
+  var over = false;
+
+  function label(i, value) {
+    var r = Math.floor(i / SIZE) + 1;
+    var c = (i % SIZE) + 1;
+    return 'Row ' + r + ', column ' + c + ', ' + value;
+  }
+
+  function setChip(player) {
+    chip.textContent = player;
+    chip.className = 'chip' + (player === 'O' ? ' chip-o' : player === 'X' ? ' chip-x' : '');
+  }
+
+  function reset(focusFirst) {
+    grid = [];
+    for (var g = 0; g < SIZE * SIZE; g++) { grid.push(''); }
+    current = 'X';
+    over = false;
+    board.classList.remove('is-over');
+    for (var i = 0; i < cells.length; i++) {
+      var b = cells[i];
+      b.removeAttribute('data-mark');
+      b.className = 'cell';
+      b.querySelector('.mark').className = 'mark';
+      b.querySelector('.mark').textContent = '';
+      b.querySelector('.ghost').className = 'ghost';
+      b.querySelector('.ghost').textContent = '';
+      b.removeAttribute('aria-disabled');
+      b.setAttribute('aria-label', label(i, 'empty'));
+    }
+    statusEl.classList.remove('is-result');
+    overlay.hidden = true;
+    statusText.textContent = 'Player X to move';
+    setChip('X');
+    if (focusFirst) { cells[0].focus(); }
+  }
+
+  function paintGhost() {
+    for (var i = 0; i < cells.length; i++) {
+      if (grid[i]) { continue; }
+      var ghost = cells[i].querySelector('.ghost');
+      ghost.className = 'ghost ' + (current === 'O' ? 'mk-o' : 'mk-x');
+      ghost.textContent = '';
+    }
+  }
+
+  function findWin() {
+    var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+    for (var r = 0; r < SIZE; r++) {
+      for (var c = 0; c < SIZE; c++) {
+        var m = grid[r * SIZE + c];
+        if (!m) { continue; }
+        for (var d = 0; d < dirs.length; d++) {
+          var dr = dirs[d][0];
+          var dc = dirs[d][1];
+          var er = r + dr * (WINN - 1);
+          var ec = c + dc * (WINN - 1);
+          if (er < 0 || er >= SIZE || ec < 0 || ec >= SIZE) { continue; }
+          var ok = true;
+          for (var k = 1; k < WINN; k++) {
+            if (grid[(r + dr * k) * SIZE + (c + dc * k)] !== m) { ok = false; break; }
+          }
+          if (ok) {
+            var line = [];
+            for (var k2 = 0; k2 < WINN; k2++) {
+              line.push((r + dr * k2) * SIZE + (c + dc * k2));
+            }
+            return { player: m, line: line };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function endGame(message, winner, note) {
+    over = true;
+    board.classList.add('is-over');
+    for (var i = 0; i < cells.length; i++) {
+      cells[i].setAttribute('aria-disabled', 'true');
+    }
+    resultTitle.textContent = message;
+    resultSub.textContent = note;
+    statusEl.classList.add('is-result');
+    statusText.textContent = message;
+    setChip(winner || '—');
+    overlay.hidden = false;
+    playAgain.focus();
+  }
+
+  function play(i) {
+    if (over || grid[i]) { return; }
+    grid[i] = current;
+    var b = cells[i];
+    var mark = b.querySelector('.mark');
+    b.setAttribute('data-mark', current);
+    mark.className = 'mark ' + (current === 'O' ? 'mk-o' : 'mk-x');
+    b.setAttribute('aria-disabled', 'true');
+    b.setAttribute('aria-label', label(i, current));
+
+    var res = findWin();
+    if (res) {
+      for (var j = 0; j < res.line.length; j++) {
+        cells[res.line[j]].classList.add('win');
+      }
+      endGame('Player ' + res.player + ' wins', res.player, 'Approved — three in a row');
+      return;
+    }
+
+    var full = true;
+    for (var q = 0; q < grid.length; q++) {
+      if (!grid[q]) { full = false; break; }
+    }
+    if (full) {
+      endGame("It's a draw", null, 'Sheet full — no empty cells');
+      return;
+    }
+
+    current = (current === 'X') ? 'O' : 'X';
+    statusText.textContent = 'Player ' + current + ' to move';
+    setChip(current);
+    paintGhost();
+  }
+
+  for (var i = 0; i < cells.length; i++) {
+    (function (idx) {
+      cells[idx].addEventListener('click', function () { play(idx); });
+    })(i);
+  }
+
+  restartBtn.addEventListener('click', function () { reset(false); });
+  playAgain.addEventListener('click', function () { reset(true); });
+
+  overlay.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      reset(true);
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      playAgain.focus();
+    }
+  });
+
+  reset(false);
+  paintGhost();
+})();
+</script>
+</body>
+</html>

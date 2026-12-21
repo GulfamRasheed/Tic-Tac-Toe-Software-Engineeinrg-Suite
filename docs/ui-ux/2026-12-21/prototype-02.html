@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tic-Tac-Toe — Origami Paper Fold (Prototype 02)</title>
+<style>
+  :root {
+    --page-a: #22304a;
+    --page-b: #1a2438;
+    --paper: #f4eee2;
+    --facet-a: #faf6ee;
+    --facet-b: #e7ddcc;
+    --facet-b-hover: #efe6d6;
+    --fold: rgba(43, 52, 74, 0.16);
+    --ink: #2b3346;
+    --dim: #5d6579;
+    --x: #c2453a;
+    --o: #1f7a6e;
+    --gold: #d9a441;
+    --focus: #2b3346;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(14px, 3.5vw, 30px);
+    font-family: Optima, "Gill Sans", "Gill Sans MT", Candara, "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background: linear-gradient(160deg, var(--page-a) 0%, var(--page-b) 60%, #232f47 100%);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Ambient folded-paper decorations */
+  .deco {
+    position: fixed;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+  .d1 {
+    top: 6vh;
+    left: 4vw;
+    width: 88px;
+    height: 88px;
+    background: linear-gradient(135deg, #3a4a6b 50%, #2e3c59 50%);
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+  .d2 {
+    bottom: 7vh;
+    right: 5vw;
+    width: 108px;
+    height: 74px;
+    background: linear-gradient(45deg, #3a4a6b 50%, #31405f 50%);
+    clip-path: polygon(0 100%, 50% 0, 100% 100%);
+  }
+  .d3 {
+    top: 44vh;
+    right: 2.5vw;
+    width: 46px;
+    height: 46px;
+    background: linear-gradient(135deg, #44557a 50%, #354463 50%);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  }
+
+  /* ---------- Paper card ---------- */
+  .card {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    padding: clamp(18px, 4.5vw, 30px);
+    background: var(--paper);
+    border-radius: 6px;
+    box-shadow: 0 20px 44px rgba(8, 12, 24, 0.42);
+  }
+  .card::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 34px;
+    height: 34px;
+    background: linear-gradient(to bottom left, #d3c7b2 50%, transparent 50%);
+    border-radius: 0 6px 0 0;
+    box-shadow: -2px 2px 5px rgba(43, 52, 74, 0.18);
+    pointer-events: none;
+  }
+
+  /* ---------- Header ---------- */
+  .tag {
+    display: inline-block;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--dim);
+    background: var(--facet-b);
+    border: 1px solid rgba(43, 52, 74, 0.18);
+    padding: 4px 9px;
+  }
+  h1 {
+    margin: 12px 0 4px;
+    padding-right: 34px;
+    font-size: clamp(1.6rem, 7vw, 2.2rem);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .lede {
+    margin: 0;
+    padding-right: 24px;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: var(--dim);
+  }
+
+  /* ---------- Turn status ---------- */
+  .status {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 16px 0;
+    padding: 11px 16px;
+    background: var(--facet-b);
+    border: 1px solid rgba(43, 52, 74, 0.2);
+  }
+  .status::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 18px;
+    height: 18px;
+    background: linear-gradient(to bottom left, rgba(43, 52, 74, 0.24) 50%, transparent 50%);
+    pointer-events: none;
+  }
+  .status.is-result {
+    background: #f6e9c8;
+    border-color: var(--gold);
+  }
+  .chip {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    background: var(--x);
+    transform: rotate(45deg);
+    transition: background 0.2s ease;
+    box-shadow: 0 2px 5px rgba(43, 52, 74, 0.3);
+  }
+  .chip > span {
+    transform: rotate(-45deg);
+    font-weight: 800;
+    font-size: 0.92rem;
+    color: #fff;
+    line-height: 1;
+  }
+  .chip-o { background: var(--o); }
+  .chip-empty { background: var(--dim); }
+  .status-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .status-label {
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  #status-text {
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+
+  /* ---------- Board ---------- */
+  .board {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: clamp(6px, 1.8vw, 10px);
+  }
+  .brow { display: contents; }
+
+  .cell {
+    position: relative;
+    appearance: none;
+    -webkit-appearance: none;
+    min-height: 50px;
+    aspect-ratio: 1 / 1;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    color: var(--ink);
+    cursor: pointer;
+    background:
+      linear-gradient(135deg, transparent calc(50% - 0.75px), var(--fold) 50%, transparent calc(50% + 0.75px)),
+      linear-gradient(135deg, var(--facet-a) 0 50%, var(--facet-b) 50% 100%);
+    box-shadow: 0 2px 5px rgba(24, 30, 48, 0.2);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+  .cell:hover:not([aria-disabled="true"]) {
+    background:
+      linear-gradient(135deg, transparent calc(50% - 0.75px), var(--fold) 50%, transparent calc(50% + 0.75px)),
+      linear-gradient(135deg, var(--facet-a) 0 50%, var(--facet-b-hover) 50% 100%);
+    transform: translateY(-3px) rotate(-0.5deg);
+    box-shadow: 0 9px 16px rgba(24, 30, 48, 0.28);
+  }
+  .cell:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    z-index: 2;
+  }
+  .cell:active:not([aria-disabled="true"]) {
+    transform: translateY(0) scale(0.97);
+    box-shadow: 0 1px 3px rgba(24, 30, 48, 0.2);
+  }
+  .cell[aria-disabled="true"] { cursor: default; }
+  .cell[aria-disabled="true"]:hover {
+    transform: none;
+    box-shadow: 0 2px 5px rgba(24, 30, 48, 0.2);
+  }
+
+  .mark,
+  .ghost {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: clamp(1.25rem, 6.5vw, 2rem);
+    line-height: 1;
+    pointer-events: none;
+    text-shadow: 2px 2px 0 rgba(43, 52, 74, 0.15);
+  }
+  .ghost { opacity: 0.3; }
+  .cell[data-mark] .mark { display: flex; }
+  .cell:not([data-mark]):hover .ghost,
+  .cell:not([data-mark]):focus-visible .ghost { display: flex; }
+  .cell[aria-disabled="true"] .ghost { display: none !important; }
+  .mk-x { color: var(--x); }
+  .mk-o { color: var(--o); }
+
+  .cell.win {
+    background:
+      linear-gradient(135deg, transparent calc(50% - 0.75px), rgba(43, 52, 74, 0.2) 50%, transparent calc(50% + 0.75px)),
+      linear-gradient(135deg, #f7e3ae 0 50%, #ecc97a 50% 100%);
+    box-shadow: 0 4px 12px rgba(217, 164, 65, 0.45);
+  }
+
+  /* ---------- Legend / actions ---------- */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-top: 14px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .legend .lx { color: var(--x); }
+  .legend .lo { color: var(--o); }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .hint {
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .btn {
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink);
+    background: var(--facet-a);
+    border: 1.5px solid var(--ink);
+    padding: 0.7em 1.25em;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(43, 52, 74, 0.28), 0 7px 14px rgba(24, 30, 48, 0.18);
+    transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+  }
+  .btn:hover {
+    background: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 rgba(43, 52, 74, 0.28), 0 11px 18px rgba(24, 30, 48, 0.22);
+  }
+  .btn:active {
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 rgba(43, 52, 74, 0.28), 0 3px 6px rgba(24, 30, 48, 0.18);
+  }
+  .btn:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  .foot {
+    margin: 16px 0 0;
+    padding-top: 11px;
+    border-top: 1px dashed rgba(43, 52, 74, 0.32);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  /* ---------- Result dialog ---------- */
+  .overlay {
+    position: absolute;
+    inset: -6px;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    padding: 14px;
+    background: rgba(26, 36, 56, 0.72);
+    border-radius: 8px;
+  }
+  .overlay[hidden] { display: none; }
+  .dialog {
+    position: relative;
+    width: 100%;
+    max-width: 300px;
+    padding: 22px 18px 20px;
+    text-align: center;
+    background: var(--paper);
+    border-radius: 4px;
+    box-shadow: 0 18px 40px rgba(8, 12, 24, 0.45);
+    transform: rotate(-1.5deg);
+  }
+  .dialog::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 26px;
+    height: 26px;
+    background: linear-gradient(to bottom left, #d3c7b2 50%, transparent 50%);
+    pointer-events: none;
+  }
+  .dialog-kicker {
+    display: block;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .dialog h2 {
+    margin: 8px 0 5px;
+    font-size: clamp(1.15rem, 5.5vw, 1.45rem);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+  .dialog h2.t-x { color: var(--x); }
+  .dialog h2.t-o { color: var(--o); }
+  .dialog h2.t-draw { color: var(--ink); }
+  .dialog-sub {
+    display: block;
+    margin-bottom: 15px;
+    font-size: 0.8rem;
+    color: var(--dim);
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 420px) {
+    .d3 { display: none; }
+  }
+  @media (max-width: 400px) {
+    .card { padding: 16px 14px 18px; border-radius: 5px; }
+    .card::after { width: 26px; height: 26px; }
+    .board { gap: 6px; }
+    .status { padding: 9px 12px; gap: 11px; }
+    .chip { width: 28px; height: 28px; }
+    .actions { justify-content: center; }
+    .hint { width: 100%; text-align: center; order: 3; }
+    .legend { justify-content: center; }
+    .lede { padding-right: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="deco d1" aria-hidden="true"></div>
+<div class="deco d2" aria-hidden="true"></div>
+<div class="deco d3" aria-hidden="true"></div>
+
+<main class="card">
+  <span class="tag">Paper-fold edition · 4×4</span>
+  <h1>Tic-Tac-Toe</h1>
+  <p class="lede">Fold your mark into the grid — line up four in a row to win.</p>
+
+  <div class="status" id="status" role="status" aria-live="polite">
+    <span class="chip" id="chip" aria-hidden="true"><span>X</span></span>
+    <span class="status-copy">
+      <span class="status-label" id="status-label">Current turn</span>
+      <strong id="status-text">Player X to move</strong>
+    </span>
+  </div>
+
+  <div class="board" id="board" role="grid" aria-label="Tic-Tac-Toe board, 4 by 4">
+    <div class="brow" role="row">
+      <button type="button" class="cell" role="gridcell" data-i="0" aria-label="Row 1, column 1, empty"><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="1" aria-label="Row 1, column 2, empty"><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="2" aria-label="Row 1, column 3, empty"><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="3" aria-label="Row 1, column 4, empty"><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+    </div>
+    <div class="brow" role="row">
+      <button type="button" class="cell" role="gridcell" data-i="4" aria-label="Row 2, column 1, empty"><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="5" aria-label="Row 2, column 2, empty"><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="6" aria-label="Row 2, column 3, empty"><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="7" aria-label="Row 2, column 4, empty"><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+    </div>
+    <div class="brow" role="row">
+      <button type="button" class="cell" role="gridcell" data-i="8" aria-label="Row 3, column 1, empty"><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="9" aria-label="Row 3, column 2, empty"><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="10" aria-label="Row 3, column 3, empty"><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="11" aria-label="Row 3, column 4, empty"><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+    </div>
+    <div class="brow" role="row">
+      <button type="button" class="cell" role="gridcell" data-i="12" aria-label="Row 4, column 1, empty"><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="13" aria-label="Row 4, column 2, empty"><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="14" aria-label="Row 4, column 3, empty"><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+      <button type="button" class="cell" role="gridcell" data-i="15" aria-label="Row 4, column 4, empty"><span class="ghost" aria-hidden="true"></span><span class="mark" aria-hidden="true"></span></button>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><b class="lx">X</b> player 1</span>
+    <span><b class="lo">O</b> player 2</span>
+    <span>4 in a row wins</span>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="btn" id="restart">New game</button>
+    <span class="hint">Tab + Enter to fold a mark</span>
+  </div>
+
+  <p class="foot">Prototype 02 · Origami paper fold · 4 × 4</p>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="result-title" aria-describedby="result-sub">
+      <span class="dialog-kicker" id="result-kicker">Round result</span>
+      <h2 id="result-title" class="t-x">Player X wins!</h2>
+      <span class="dialog-sub" id="result-sub">Four in a row</span>
+      <button type="button" class="btn" id="play-again">Play again</button>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var SIZE = 4;
+  var WINN = 4;
+
+  var board = document.getElementById('board');
+  var cells = Array.prototype.slice.call(board.querySelectorAll('.cell'));
+  var statusEl = document.getElementById('status');
+  var statusLabel = document.getElementById('status-label');
+  var statusText = document.getElementById('status-text');
+  var chip = document.getElementById('chip');
+  var chipLetter = chip.querySelector('span');
+  var overlay = document.getElementById('overlay');
+  var resultTitle = document.getElementById('result-title');
+  var resultSub = document.getElementById('result-sub');
+  var playAgain = document.getElementById('play-again');
+  var restartBtn = document.getElementById('restart');
+
+  var grid = [];
+  var current = 'X';
+  var over = false;
+
+  function label(i, value) {
+    var r = Math.floor(i / SIZE) + 1;
+    var c = (i % SIZE) + 1;
+    return 'Row ' + r + ', column ' + c + ', ' + value;
+  }
+
+  function setChip(player) {
+    chipLetter.textContent = player;
+    chip.className = 'chip' + (player === 'O' ? ' chip-o' : player === 'X' ? '' : ' chip-empty');
+  }
+
+  function reset(focusFirst) {
+    grid = [];
+    for (var g = 0; g < SIZE * SIZE; g++) { grid.push(''); }
+    current = 'X';
+    over = false;
+    for (var i = 0; i < cells.length; i++) {
+      var b = cells[i];
+      b.removeAttribute('data-mark');
+      b.className = 'cell';
+      b.querySelector('.mark').className = 'mark';
+      b.querySelector('.mark').textContent = '';
+      b.querySelector('.ghost').className = 'ghost';
+      b.querySelector('.ghost').textContent = '';
+      b.removeAttribute('aria-disabled');
+      b.setAttribute('aria-label', label(i, 'empty'));
+    }
+    statusEl.classList.remove('is-result');
+    statusLabel.textContent = 'Current turn';
+    overlay.hidden = true;
+    statusText.textContent = 'Player X to move';
+    setChip('X');
+    if (focusFirst) { cells[0].focus(); }
+  }
+
+  function paintGhost() {
+    for (var i = 0; i < cells.length; i++) {
+      if (grid[i]) { continue; }
+      var ghost = cells[i].querySelector('.ghost');
+      ghost.className = 'ghost ' + (current === 'O' ? 'mk-o' : 'mk-x');
+      ghost.textContent = current;
+    }
+  }
+
+  function findWin() {
+    var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+    for (var r = 0; r < SIZE; r++) {
+      for (var c = 0; c < SIZE; c++) {
+        var m = grid[r * SIZE + c];
+        if (!m) { continue; }
+        for (var d = 0; d < dirs.length; d++) {
+          var dr = dirs[d][0];
+          var dc = dirs[d][1];
+          var er = r + dr * (WINN - 1);
+          var ec = c + dc * (WINN - 1);
+          if (er < 0 || er >= SIZE || ec < 0 || ec >= SIZE) { continue; }
+          var ok = true;
+          for (var k = 1; k < WINN; k++) {
+            if (grid[(r + dr * k) * SIZE + (c + dc * k)] !== m) { ok = false; break; }
+          }
+          if (ok) {
+            var line = [];
+            for (var k2 = 0; k2 < WINN; k2++) {
+              line.push((r + dr * k2) * SIZE + (c + dc * k2));
+            }
+            return { player: m, line: line };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function endGame(message, winner, note, cls) {
+    over = true;
+    for (var i = 0; i < cells.length; i++) {
+      cells[i].setAttribute('aria-disabled', 'true');
+    }
+    resultTitle.textContent = message;
+    resultTitle.className = cls;
+    resultSub.textContent = note;
+    statusEl.classList.add('is-result');
+    statusLabel.textContent = 'Result';
+    statusText.textContent = message;
+    setChip(winner || '—');
+    overlay.hidden = false;
+    playAgain.focus();
+  }
+
+  function play(i) {
+    if (over || grid[i]) { return; }
+    grid[i] = current;
+    var b = cells[i];
+    var mark = b.querySelector('.mark');
+    b.setAttribute('data-mark', current);
+    mark.className = 'mark ' + (current === 'O' ? 'mk-o' : 'mk-x');
+    mark.textContent = current;
+    b.setAttribute('aria-disabled', 'true');
+    b.setAttribute('aria-label', label(i, current));
+
+    var res = findWin();
+    if (res) {
+      for (var j = 0; j < res.line.length; j++) {
+        cells[res.line[j]].classList.add('win');
+      }
+      endGame(
+        'Player ' + res.player + ' wins!',
+        res.player,
+        'Four in a row',
+        res.player === 'O' ? 't-o' : 't-x'
+      );
+      return;
+    }
+
+    var full = true;
+    for (var q = 0; q < grid.length; q++) {
+      if (!grid[q]) { full = false; break; }
+    }
+    if (full) {
+      endGame("It's a draw!", null, 'No empty folds left — rematch?', 't-draw');
+      return;
+    }
+
+    current = (current === 'X') ? 'O' : 'X';
+    statusText.textContent = 'Player ' + current + ' to move';
+    setChip(current);
+    paintGhost();
+  }
+
+  for (var i = 0; i < cells.length; i++) {
+    (function (idx) {
+      cells[idx].addEventListener('click', function () { play(idx); });
+    })(i);
+  }
+
+  restartBtn.addEventListener('click', function () { reset(false); });
+  playAgain.addEventListener('click', function () { reset(true); });
+
+  overlay.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      reset(true);
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      playAgain.focus();
+    }
+  });
+
+  reset(false);
+  paintGhost();
+})();
+</script>
+</body>
+</html>
