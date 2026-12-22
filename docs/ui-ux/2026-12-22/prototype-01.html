@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tic-Tac-Toe — Duotone Risograph (Prototype 01)</title>
+<style>
+  :root {
+    --paper: #f7f2e5;
+    --sheet: #fdfaf1;
+    --ink: #17140f;
+    --muted: #6d6558;
+    --blue: #2740c8;
+    --blue-deep: #1c2f9e;
+    --pink: #ff4fa3;
+    --pink-ink: #d61f74;
+    --pink-deep: #a81459;
+    --over: #6a2fb0;
+    --focus: #17140f;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(12px, 3vw, 28px);
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(rgba(23, 20, 15, 0.06) 1px, transparent 1.3px),
+      radial-gradient(rgba(39, 64, 200, 0.06) 1px, transparent 1.3px),
+      radial-gradient(rgba(214, 31, 116, 0.05) 1px, transparent 1.3px);
+    background-size: 9px 9px, 13px 13px, 17px 17px;
+    background-position: 0 0, 4px 6px, 9px 2px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Print sheet ---------- */
+  .sheet {
+    position: relative;
+    width: 100%;
+    max-width: 460px;
+    padding: clamp(18px, 4.5vw, 28px);
+    background: var(--sheet);
+    border: 2.5px solid var(--ink);
+    box-shadow: 6px 6px 0 rgba(214, 31, 116, 0.4);
+  }
+
+  .reg {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--blue);
+    border-radius: 50%;
+    opacity: 0.85;
+    pointer-events: none;
+  }
+  .reg::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -5px;
+    bottom: -5px;
+    width: 1.5px;
+    background: var(--pink);
+    transform: translateX(-50%);
+  }
+  .reg::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -5px;
+    right: -5px;
+    height: 1.5px;
+    background: var(--pink);
+    transform: translateY(-50%);
+  }
+  .reg-tl { top: -8px; left: -8px; }
+  .reg-tr { top: -8px; right: -8px; }
+  .reg-bl { bottom: -8px; left: -8px; }
+  .reg-br { bottom: -8px; right: -8px; }
+
+  /* ---------- Header ---------- */
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 13px;
+    border-bottom: 2.5px solid var(--ink);
+    margin-bottom: 15px;
+  }
+  .tag {
+    display: inline-block;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1.5px dashed var(--ink);
+    padding: 4px 8px;
+    margin-bottom: 10px;
+  }
+  h1 {
+    margin: 0;
+    font-family: "Arial Black", "Helvetica Neue", Arial, sans-serif;
+    font-size: clamp(1.5rem, 7vw, 2.1rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--blue);
+    text-shadow: 3px 3px 0 var(--pink);
+  }
+  .mode {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    background: var(--ink);
+    color: var(--sheet);
+    padding: 5px 9px;
+    white-space: nowrap;
+  }
+
+  /* ---------- Turn indicator ---------- */
+  .turn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    margin-bottom: 15px;
+    background: rgba(39, 64, 200, 0.06);
+    border: 2.5px solid var(--ink);
+    box-shadow: 3px 3px 0 rgba(39, 64, 200, 0.3);
+  }
+  .turn.is-result {
+    background: rgba(106, 47, 176, 0.1);
+    border-color: var(--over);
+    box-shadow: 3px 3px 0 rgba(106, 47, 176, 0.4);
+  }
+  .turn-label {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .turn-value {
+    font-weight: 700;
+    font-size: 0.98rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .chip {
+    margin-left: auto;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--ink);
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #ffffff;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .chip-x { background: var(--blue); }
+  .chip-o { background: var(--pink-ink); }
+  .chip-none { background: var(--muted); }
+
+  /* ---------- Board ---------- */
+  .board-wrap { position: relative; }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    padding: 10px;
+    background: rgba(39, 64, 200, 0.05);
+    border: 2.5px solid var(--ink);
+  }
+  .brow { display: contents; }
+
+  .cell {
+    position: relative;
+    appearance: none;
+    -webkit-appearance: none;
+    min-height: 54px;
+    aspect-ratio: 1 / 1;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    display: grid;
+    place-items: center;
+    background-color: var(--sheet);
+    border: 2.5px solid var(--ink);
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+  }
+  .cell::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(23, 20, 15, 0.2);
+  }
+  .cell[data-mark]::after { display: none; }
+  .sheet.turn-x .cell:not([aria-disabled="true"]):hover,
+  .sheet.turn-x .cell:not([aria-disabled="true"]):focus-visible {
+    background-color: rgba(39, 64, 200, 0.16);
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 rgba(39, 64, 200, 0.45);
+  }
+  .sheet.turn-o .cell:not([aria-disabled="true"]):hover,
+  .sheet.turn-o .cell:not([aria-disabled="true"]):focus-visible {
+    background-color: rgba(214, 31, 116, 0.15);
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 rgba(214, 31, 116, 0.45);
+  }
+  .cell:active:not([aria-disabled="true"]) {
+    transform: translate(1px, 1px);
+    box-shadow: none;
+  }
+  .cell:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: -7px;
+    z-index: 2;
+  }
+
+  .cell[data-mark="X"] {
+    background-color: rgba(39, 64, 200, 0.13);
+    cursor: default;
+  }
+  .cell[data-mark="O"] {
+    background-color: rgba(214, 31, 116, 0.13);
+    cursor: default;
+  }
+  .cell[aria-disabled="true"] { cursor: default; }
+  .cell[aria-disabled="true"]:hover { transform: none; box-shadow: none; }
+  .cell[data-mark="X"][aria-disabled="true"]:hover { background-color: rgba(39, 64, 200, 0.13); }
+  .cell[data-mark="O"][aria-disabled="true"]:hover { background-color: rgba(214, 31, 116, 0.13); }
+  .board.is-over .cell:hover { transform: none; box-shadow: none; }
+  .board.is-over .cell:not([data-mark]):hover { background-color: var(--sheet); }
+
+  /* ---------- Marks ---------- */
+  .mark {
+    font-family: "Arial Black", "Helvetica Neue", Arial, sans-serif;
+    font-weight: 900;
+    font-size: clamp(1.4rem, 8vw, 2.2rem);
+    line-height: 1;
+    pointer-events: none;
+  }
+  .mark-x {
+    color: var(--blue);
+    text-shadow: 2px 2px 0 rgba(255, 79, 163, 0.9);
+  }
+  .mark-o {
+    color: var(--pink-ink);
+    text-shadow: 2px 2px 0 rgba(39, 64, 200, 0.9);
+  }
+
+  @keyframes riso-win {
+    0%, 100% { background-color: #6a2fb0; }
+    50% { background-color: #8244cf; }
+  }
+  .cell.win {
+    background-color: var(--over);
+    animation: riso-win 1.8s ease-in-out infinite;
+  }
+  .cell.win .mark {
+    color: var(--sheet);
+    text-shadow: 2px 2px 0 rgba(23, 20, 15, 0.45);
+  }
+
+  /* ---------- Legend / actions ---------- */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-top: 13px;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 0.64rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid var(--ink);
+    vertical-align: -1px;
+    margin-right: 5px;
+  }
+  .dot-x { background: var(--blue); }
+  .dot-o { background: var(--pink); }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 15px;
+  }
+  .hint {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .btn {
+    appearance: none;
+    -webkit-appearance: none;
+    font: inherit;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    padding: 11px 16px;
+    cursor: pointer;
+    color: #ffffff;
+    background: var(--blue);
+    border: 2.5px solid var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+    transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease;
+  }
+  .btn:hover {
+    background: var(--blue-deep);
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .btn:active {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 var(--ink);
+  }
+  .btn:focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: -6px;
+  }
+  .btn:disabled {
+    background: #d9d2c2;
+    color: #57503f;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .btn-pink { background: var(--pink-ink); }
+  .btn-pink:hover { background: var(--pink-deep); }
+
+  /* ---------- Result overlay ---------- */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    padding: 8px;
+    background: rgba(23, 20, 15, 0.55);
+  }
+  .overlay[hidden] { display: none; }
+  .result {
+    max-width: 94%;
+    padding: 15px 18px 18px;
+    text-align: center;
+    background: var(--sheet);
+    border: 3px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--pink);
+    transform: rotate(-2deg);
+  }
+  .result-kicker {
+    display: block;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .result h2 {
+    margin: 8px 0 5px;
+    font-family: "Arial Black", "Helvetica Neue", Arial, sans-serif;
+    font-size: clamp(1.05rem, 5.5vw, 1.4rem);
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--blue);
+    text-shadow: 2px 2px 0 var(--pink);
+  }
+  .result-sub {
+    margin: 0 0 14px;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+
+  /* ---------- Footnote + ink strip ---------- */
+  .foot-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+    padding-top: 13px;
+    border-top: 2px dashed rgba(23, 20, 15, 0.35);
+  }
+  .foot {
+    margin: 0;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .inks { display: flex; gap: 5px; }
+  .sw {
+    width: 30px;
+    height: 14px;
+    border: 1.5px solid var(--ink);
+  }
+  .sw-b { background: var(--blue); }
+  .sw-p { background: var(--pink); }
+  .sw-o { background: var(--over); }
+  .sw-n { background: var(--paper); }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 430px) {
+    .reg { display: none; }
+  }
+  @media (max-width: 400px) {
+    .sheet { padding: 15px; }
+    .board { gap: 6px; padding: 7px; }
+    .turn { padding: 7px 9px; gap: 7px; }
+    .turn-value { font-size: 0.88rem; }
+    .actions { justify-content: center; }
+    .hint { width: 100%; text-align: center; order: 3; }
+    .legend { justify-content: center; }
+    .foot-row { justify-content: center; }
+    .result { padding: 13px 12px 15px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="sheet" id="sheet">
+  <span class="reg reg-tl" aria-hidden="true"></span>
+  <span class="reg reg-tr" aria-hidden="true"></span>
+  <span class="reg reg-bl" aria-hidden="true"></span>
+  <span class="reg reg-br" aria-hidden="true"></span>
+
+  <header class="head">
+    <div>
+      <span class="tag">Risograph edition · 3×3</span>
+      <h1>Tic-Tac-Toe</h1>
+    </div>
+    <span class="mode">2 inks</span>
+  </header>
+
+  <div class="turn" id="status" role="status" aria-live="polite">
+    <span class="turn-label">Current turn</span>
+    <span class="turn-value" id="status-text">Player X to move</span>
+    <span class="chip chip-x" id="chip" aria-hidden="true">X</span>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board" id="board" role="grid" aria-label="Tic-Tac-Toe board, 3 by 3">
+      <div class="brow" role="row">
+        <button type="button" class="cell" role="gridcell" data-i="0" aria-label="Row 1, column 1, empty"><span class="mark" aria-hidden="true"></span></button>
+        <button type="button" class="cell" role="gridcell" data-i="1" aria-label="Row 1, column 2, empty"><span class="mark" aria-hidden="true"></span></button>
+        <button type="button" class="cell" role="gridcell" data-i="2" aria-label="Row 1, column 3, empty"><span class="mark" aria-hidden="true"></span></button>
+      </div>
+      <div class="brow" role="row">
+        <button type="button" class="cell" role="gridcell" data-i="3" aria-label="Row 2, column 1, empty"><span class="mark" aria-hidden="true"></span></button>
+        <button type="button" class="cell" role="gridcell" data-i="4" aria-label="Row 2, column 2, empty"><span class="mark" aria-hidden="true"></span></button>
+        <button type="button" class="cell" role="gridcell" data-i="5" aria-label="Row 2, column 3, empty"><span class="mark" aria-hidden="true"></span></button>
+      </div>
+      <div class="brow" role="row">
+        <button type="button" class="cell" role="gridcell" data-i="6" aria-label="Row 3, column 1, empty"><span class="mark" aria-hidden="true"></span></button>
+        <button type="button" class="cell" role="gridcell" data-i="7" aria-label="Row 3, column 2, empty"><span class="mark" aria-hidden="true"></span></button>
+        <button type="button" class="cell" role="gridcell" data-i="8" aria-label="Row 3, column 3, empty"><span class="mark" aria-hidden="true"></span></button>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay" hidden>
+      <div class="result" role="dialog" aria-modal="true" aria-labelledby="result-title" aria-describedby="result-sub">
+        <span class="result-kicker">Press proof</span>
+        <h2 id="result-title">Player X wins</h2>
+        <p class="result-sub" id="result-sub">Three in a row</p>
+        <button type="button" class="btn btn-pink" id="play-again">New game</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><i class="dot dot-x" aria-hidden="true"></i>X — blue ink</span>
+    <span><i class="dot dot-o" aria-hidden="true"></i>O — pink ink</span>
+    <span>3 in a row wins</span>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="btn" id="restart">Restart</button>
+    <span class="hint">Tab to a cell · Enter to place</span>
+  </div>
+
+  <div class="foot-row">
+    <p class="foot">Prototype 01 · Duotone risograph · 3 × 3</p>
+    <div class="inks" aria-hidden="true">
+      <span class="sw sw-b"></span>
+      <span class="sw sw-p"></span>
+      <span class="sw sw-o"></span>
+      <span class="sw sw-n"></span>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var SIZE = 3;
+  var WINN = 3;
+
+  var sheet = document.getElementById('sheet');
+  var board = document.getElementById('board');
+  var cells = Array.prototype.slice.call(board.querySelectorAll('.cell'));
+  var statusEl = document.getElementById('status');
+  var statusText = document.getElementById('status-text');
+  var chip = document.getElementById('chip');
+  var overlay = document.getElementById('overlay');
+  var resultTitle = document.getElementById('result-title');
+  var resultSub = document.getElementById('result-sub');
+  var playAgain = document.getElementById('play-again');
+  var restartBtn = document.getElementById('restart');
+
+  var grid = [];
+  var current = 'X';
+  var over = false;
+
+  function label(i, value) {
+    var r = Math.floor(i / SIZE) + 1;
+    var c = (i % SIZE) + 1;
+    return 'Row ' + r + ', column ' + c + ', ' + value;
+  }
+
+  function setChip(player) {
+    chip.textContent = player;
+    chip.className = 'chip' + (player === 'O' ? ' chip-o' : player === 'X' ? ' chip-x' : ' chip-none');
+  }
+
+  function setTurnClass() {
+    sheet.classList.remove('turn-x', 'turn-o');
+    if (!over) {
+      sheet.classList.add(current === 'X' ? 'turn-x' : 'turn-o');
+    }
+  }
+
+  function reset(focusFirst) {
+    grid = [];
+    for (var g = 0; g < SIZE * SIZE; g++) { grid.push(''); }
+    current = 'X';
+    over = false;
+    board.classList.remove('is-over');
+    for (var i = 0; i < cells.length; i++) {
+      var b = cells[i];
+      b.removeAttribute('data-mark');
+      b.className = 'cell';
+      b.querySelector('.mark').className = 'mark';
+      b.querySelector('.mark').textContent = '';
+      b.removeAttribute('aria-disabled');
+      b.setAttribute('aria-label', label(i, 'empty'));
+    }
+    statusEl.classList.remove('is-result');
+    overlay.hidden = true;
+    restartBtn.disabled = false;
+    statusText.textContent = 'Player X to move';
+    setChip('X');
+    setTurnClass();
+    if (focusFirst) { cells[0].focus(); }
+  }
+
+  function findWin() {
+    var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+    for (var r = 0; r < SIZE; r++) {
+      for (var c = 0; c < SIZE; c++) {
+        var m = grid[r * SIZE + c];
+        if (!m) { continue; }
+        for (var d = 0; d < dirs.length; d++) {
+          var dr = dirs[d][0];
+          var dc = dirs[d][1];
+          var er = r + dr * (WINN - 1);
+          var ec = c + dc * (WINN - 1);
+          if (er < 0 || er >= SIZE || ec < 0 || ec >= SIZE) { continue; }
+          var ok = true;
+          for (var k = 1; k < WINN; k++) {
+            if (grid[(r + dr * k) * SIZE + (c + dc * k)] !== m) { ok = false; break; }
+          }
+          if (ok) {
+            var line = [];
+            for (var k2 = 0; k2 < WINN; k2++) {
+              line.push((r + dr * k2) * SIZE + (c + dc * k2));
+            }
+            return { player: m, line: line };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function endGame(message, winner, note) {
+    over = true;
+    board.classList.add('is-over');
+    for (var i = 0; i < cells.length; i++) {
+      cells[i].setAttribute('aria-disabled', 'true');
+    }
+    resultTitle.textContent = message;
+    resultSub.textContent = note;
+    statusEl.classList.add('is-result');
+    statusText.textContent = message;
+    setChip(winner || '—');
+    setTurnClass();
+    restartBtn.disabled = true;
+    overlay.hidden = false;
+    playAgain.focus();
+  }
+
+  function play(i) {
+    if (over || grid[i]) { return; }
+    grid[i] = current;
+    var b = cells[i];
+    var mark = b.querySelector('.mark');
+    b.setAttribute('data-mark', current);
+    mark.className = 'mark ' + (current === 'O' ? 'mark-o' : 'mark-x');
+    mark.textContent = current;
+    b.setAttribute('aria-disabled', 'true');
+    b.setAttribute('aria-label', label(i, current));
+
+    var res = findWin();
+    if (res) {
+      for (var j = 0; j < res.line.length; j++) {
+        cells[res.line[j]].classList.add('win');
+      }
+      endGame('Player ' + res.player + ' wins', res.player, 'Three in a row — overprint');
+      return;
+    }
+
+    var full = true;
+    for (var q = 0; q < grid.length; q++) {
+      if (!grid[q]) { full = false; break; }
+    }
+    if (full) {
+      endGame("It's a draw", null, 'Sheet fully inked — no cells left');
+      return;
+    }
+
+    current = (current === 'X') ? 'O' : 'X';
+    statusText.textContent = 'Player ' + current + ' to move';
+    setChip(current);
+    setTurnClass();
+  }
+
+  for (var i = 0; i < cells.length; i++) {
+    (function (idx) {
+      cells[idx].addEventListener('click', function () { play(idx); });
+    })(i);
+  }
+
+  restartBtn.addEventListener('click', function () { reset(false); });
+  playAgain.addEventListener('click', function () { reset(true); });
+
+  overlay.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      reset(true);
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      playAgain.focus();
+    }
+  });
+
+  reset(false);
+})();
+</script>
+</body>
+</html>
